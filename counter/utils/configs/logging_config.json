@@ -1,0 +1,54 @@
+
+{
+  "version": 1,
+  "disable_existing_loggers": false,
+  "formatters": {
+    "main": {
+      "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+      "datefmt": "%m-%d %H:%M:%S"
+
+    },
+    "worker": {
+      "format": "WORKER %(asctime)s - %(levelname)s:\t%(message)s",
+      "datefmt": "%m-%d %H:%M:%S"
+
+    },
+    "driver": {
+      "format": "DRIVER %(asctime)s - %(levelname)s:\t%(message)s",
+      "datefmt": "%m-%d %H:%M:%S"
+    }
+  },
+
+  "handlers": {
+    "main": {
+      "class": "logging.StreamHandler",
+      "formatter": "main",
+      "stream": "ext://sys.stdout"
+    },
+    "worker": {
+      "class": "logging.StreamHandler",
+      "formatter": "worker",
+      "stream": "ext://sys.stdout"
+    },
+    "driver": {
+      "class": "logging.StreamHandler",
+      "formatter": "worker",
+      "stream": "ext://sys.stdout"
+    }
+  },
+
+  "loggers": {
+    "Worker": {
+      "handlers": ["worker"],
+      "propagate": "no"
+    },
+    "Driver": {
+      "handlers": ["driver"],
+      "propagate": "no"
+    },
+    "Main": {
+      "handlers": ["main"],
+      "propagate": "no"
+    }
+  }
+}

@@ -38,9 +38,10 @@ pip install git+ssh://git@github.com/[this repo]
 ## Brief
 ```Driver``` divides the total work as tasks to ```Worker```s. 
 There are two types of taks ```map``` and ```reduce```. At mapping the 
-input files are divided into equal intermediate files among available ```Worker```s.
+input files are divided into equal intermediate files among available ```Worker```s
 
 ## Usage
+Starting a worker
 
 > [NOTE]  
 > It was developed using python3.8 hence make sure have the following setup if you are on a Linux machine.
@@ -50,8 +51,6 @@ input files are divided into equal intermediate files among available ```Worker`
     pip install -r requirements.txt
     export PYTHONPATH=.
 ```
-
-
 
 ```config.ini``` file has timeout and port values for  ```Driver``` and ```Worker``` classes set. To add a worker 
 copy one of the current workers and edit. Optionos under ```Manager``` key define the reduce and map tasks.

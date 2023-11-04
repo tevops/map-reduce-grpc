@@ -1,3 +1,26 @@
+<<<<<<< HEAD
+from argparse import ArgumentParser
+from configparser import ConfigParser
+from copy import deepcopy
+from pathlib import Path
+
+from counter.driver import start_driver
+from counter.utils import main_logger
+from counter.worker import start_worker
+from counter.manager import submit_task
+
+
+def parse_configs():
+    config = ConfigParser()
+    config.optionxform = str
+    config.read('config.ini')
+    return config
+
+def get_workerPorts(config: ConfigParser)-> str:
+    return ",".join([
+        config[cc]["port"] for cc, _ in config.items() if cc.startswith("Worker")
+    ])
+=======
 from pathlib import Path
 from copy import deepcopy
 from argparse import ArgumentParser
@@ -10,6 +33,7 @@ from counter.utils import (
     parse_configs,
     main_logger,
 )
+>>>>>>> 75e536666533a7178699159358bb94f7e32a65f6
 
 
 def parse_args():

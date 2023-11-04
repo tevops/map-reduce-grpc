@@ -30,19 +30,17 @@ def get_level_from_cli():
     return level[0].split(":")[-1] if len(level)==1 else "INFO"
 
 def get_logger(name: str) -> logging.Logger:
-    print(name)
     CONFIG["loggers"][name]["level"] = getattr(
         logging,
         get_level_from_cli(),
     )
     dictConfig(CONFIG)
 
-    return logging.getLogger(name)
-
+    logger = logging.getLogger(name)
+    return logger
 
 class LoggedClass:
 
     def __init__(self, *args, **kwargs):
         self.logger = get_logger(self.__class__.__name__)
-
-
+        self.logger.debug("-- init --")

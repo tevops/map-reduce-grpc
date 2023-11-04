@@ -32,7 +32,7 @@
     },
     "driver": {
       "class": "logging.StreamHandler",
-      "formatter": "worker",
+      "formatter": "driver",
       "stream": "ext://sys.stdout"
     }
   },

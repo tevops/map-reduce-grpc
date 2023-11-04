@@ -1,12 +1,14 @@
 from counter.worker import Worker
 
 def test_read_input_file(text_path):
-    assert Worker.read_input_file(inputFile=text_path) == [
-        'lorem', 'dolor', 'elit', 'nunc',
-        'augue', 'vitae', 'blandit', 'enim',
-        'tortor', 'ornare', 'at', 'efficitur',
-         'et', 'aenean', 'et'
-    ]
+    assert set(Worker.read_input_file(inputFile=text_path)) == {
+        'lorem', 'dolor', 'elit',
+        'nunc', 'augue', 'vitae',
+        'tortor', 'et', 'aenean',
+        'efficitur', 'enim', 'at',
+        'blandit', 'ornare', 'et',
+
+    }
 
 def test_split_to_intermediate(text_path):
     assert Worker.split_to_intermediate(

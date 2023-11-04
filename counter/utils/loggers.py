@@ -38,9 +38,3 @@ def get_logger(name: str) -> logging.Logger:
 
     logger = logging.getLogger(name)
     return logger
-
-class LoggedClass:
-
-    def __init__(self, *args, **kwargs):
-        self.logger = get_logger(self.__class__.__name__)
-        self.logger.debug("-- init --")

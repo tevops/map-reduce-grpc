@@ -17,15 +17,17 @@ from counter.server.worker_pb2_grpc import (
     WorkerServicer,
 )
 
-from counter.utils import LoggedClass
-from counter.utils.constants import intermediate_folder, out_folder
+from counter.utils.constants import (
+    OUTPUT, INTEMEDIATE,
+)
+from counter.utils import local_port, wait
 from counter.utils.loggers import get_logger
 
 
 class Worker(WorkerServicer):
+    logger = get_logger("Worker")
 
     def __init__(self):
-        self.logger = get_logger("Worker")
         super().__init__()
 
     def setDriverPort(self, request, context):
@@ -33,33 +35,55 @@ class Worker(WorkerServicer):
         self.logger.debug(f"RETRIEVED DRIVER PORT {request.port}")
         return worker.status(code=200)
 
-
-    def read_input_file(self, inputFile: str) -> List:
+    @classmethod
+    def read_input_file(cls: "Worker", inputFile: str) -> List:
         """ Returns all substrings with alphabetic characters. """
-        self.logger.debug(f"READING {inputFile}")
+        cls.logger.debug(f"READING {inputFile}")
 
         with open(inputFile, "r") as file:
             words = file.read().lower()
             words = words.split()
 
         return list(
-            map(
+            filter(
                 lambda word: word.isalpha(),
                 words,
             )
         )
 
+    @classmethod
+    def split_to_intermediate(
+            cls: "Worker",
+            no_of_reducers: int,
+            words: List[str],
+    ) -> List[List]:
+
+        """ Splits words into intermediate buckets."""
+
+        intermediate = [[] for i in range(no_of_reducers)]
+        position = lambda x: ord(x) - 97
+
+        for word in words:
+            bucket_index = position(word[0]) % no_of_reducers
+            intermediate[bucket_index].append(word)
+        return intermediate
+
 
     @staticmethod
-    def write_map_results(mapid, bucket_id, file):
+    def write_map_results(mapid: int, bucket_id: int, results: List):
         with open(
                 Path(
-                    intermediate_folder,
+                    INTEMEDIATE,
                     f"mr-{mapid}-{bucket_id}",
                 ).as_posix(),  "w+") as file:
-            file.write("\n".join(file))
+            file.write("\n".join(results))
 
     def map(self, request, context):
+        print(type(request))
+        print(type(context))
+        import sys
+        sys.exit()
+
         self.logger.debug("STARTING MAP PROCESS")
         words = self.read_input_file(inputFile=request.filePath)
         intermediate_files = self.split_to_intermediate(
@@ -70,29 +94,31 @@ class Worker(WorkerServicer):
             self.write_map_results(
                         mapid=request.mapID,
                         bucket_id=bucket_id,
-                        file=intermediate_file,
+                        results=intermediate_file,
                     )
 
         return worker.status(code=200)
 
-    def apply_counting(self, intermediate_files: List):
-        self.logger.debug(f"APPLYING COUNTING ON {len(intermediate_files)} FILES")
-        counter = Counter([])
 
-        words = ""
+    @classmethod
+    def collect_intermediate_files(cls: "Worker", request_id):
+        cls.logger.debug(f"COLLECTING INTERMEDIATE FILES")
+        return glob.glob(f"./{INTEMEDIATE.name}/*-{request_id}")
+
+    @classmethod
+    def apply_counting(cls: "Worker", intermediate_files: List):
+        cls.logger.debug(f"APPLYING COUNTING ON {len(intermediate_files)} FILES")
+        counter = Counter([])
         for file in intermediate_files:
             with open(file, 'r') as content:
                 words = content.read().split()
             counter.update(words)
         return counter
 
-    def collect_intermediate_files(self, request_id):
-        self.logger.debug(f"COLLECTING INTERMEDIATE FILES")
-        return glob.glob(f"./intermediate/*-{request_id}")
-
-    def write_reduce_results(self, reduce_id, results: Dict):
-        write_path = Path(out_folder,f"out-{reduce_id}")
-        self.logger.debug(f"COLLECTING INTERMEDIATE FILES IN {write_path}")
+    @classmethod
+    def write_reduce_results(cls: "Worker", reduce_id: int, results: Dict):
+        write_path = Path(OUTPUT, f"out-{reduce_id}")
+        cls.logger.debug(f"COLLECTING INTERMEDIATE FILES IN {write_path}")
         with open(write_path, 'w+') as file:
             file.write(
                 "\n".join(
@@ -109,29 +135,19 @@ class Worker(WorkerServicer):
 
         return worker.status(code=200)
 
-    def split_to_intermediate(self, no_of_reducers: int, words: List[str]) -> List[List]:
-        """ Splits words into intermediate buckets."""
-
-        intermediate = [[] for i in range(no_of_reducers)]
-        position = lambda x: ord(x) - 97
-
-        for word in words:
-            bucket_index = position(word[0]) % no_of_reducers
-            intermediate[bucket_index].append(word)
-        return intermediate
 
 
 def server():
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=1))
     add_worker(Worker(), server)
 
-    workerPort = sys.argv[1]  # pick port worker is supposed to run on as specified by user
-    server.add_insecure_port(f"127.0.0.1:{workerPort}")
+    workerPort = sys.argv[1]
+    server.add_insecure_port(local_port(workerPort))
     server.start()
 
     try:
         while True:
-            time.sleep(1)
+            wait(1)
     except KeyboardInterrupt:
         server.stop(0)
 

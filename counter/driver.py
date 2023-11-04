@@ -1,15 +1,19 @@
-from concurrent import futures
 import glob
 import sys
 import time
 import grpc
 
-import counter.server.worker_pb2 as workers_pb2
-import counter.server.worker_pb2_grpc as workers_pb2_grpc
+from concurrent import futures
 
-from  counter.server import driver_pb2_grpc
+
+from counter.server import worker_pb2
+from counter.server import worker_pb2_grpc
+
 from counter.server import driver_pb2
+from counter.server import driver_pb2_grpc
+
 from counter.utils.loggers import get_logger
+from counter.utils import local_port, wait
 
 
 class Driver(driver_pb2_grpc.DriverServicer):
@@ -28,48 +32,58 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
         return False
 
-    def mapTasks(self, port, filePath, mapID, noOfReducers):
+    def mapTasks(self, port: str, file_path: str, map_id: int, no_of_reducers: int):
         self.workers[port][0] = 1
 
         try:
-            request = workers_pb2.mapMetadata(filePath=filePath, mapID=mapID, noOfReducers=noOfReducers)
-        except Exception as e:
-            print(str(e))  # Logging would be ideal. Just doing simple printing for now
+            request = worker_pb2.mapMetadata(
+                mapID=map_id,
+                filePath=file_path,
+                noOfReducers=no_of_reducers
+            )
 
-        response = self.workers[port][1].map(request)  # call the map method using the stub
+        except Exception as e:
+            self.logger.exception(e)
+
+        response = self.workers[port][1].map(request)
 
         if response.code != 200:
-            print("Error in response")  # Logging would be ideal. Just doing simple printing for now
+            self.logger.exception(
+                f"ERRORS ENCOUNTERED WHILE SUBMITTING"
+                f" MAP TASK {map_id} TO {port}"
+            )
 
-        self.workers[port][0] = 0  # release worker
-
+        self.workers[port][0] = 0
         return
 
-    def reduceTasks(self, workerPort, reducer_id):
-        self.workers[workerPort][0] = 1  # mark worker as busy
+    def reduceTasks(self, port, reducer_id):
+        self.workers[port][0] = 1
 
         try:
-            request = workers_pb2.reducerMetadata(id=reducer_id)
+            request = worker_pb2.reducerMetadata(id=reducer_id)
         except Exception as e:
-            print(str(e))  # Logging would be ideal. Just doing simple printing for now
+            self.logger.exception(e)
 
-        response = self.workers[workerPort][1].reduce(request)
+        response = self.workers[port][1].reduce(request)
 
         if response.code != 200:
-            print("Error in response")  # Logging would be ideal. Just doing simple printing for now
+            self.logger.exception(
+                f"ERRORS ENCOUNTERED WHILE SUBMITTING"
+                f" REDUCE TASK {reducer_id} TO {port}"
+            )
 
-        self.workers[workerPort][0] = 0  # release worker
+        self.workers[port][0] = 0
 
         return
 
     def startDriver(self, request, context):
         driverPort = int(sys.argv[1])
-        noOfReduceTasks = request.noOfReducers
+        no_of_reduce_tasks = request.noOfReducers
         noOfMapTasks = request.noOfMappers
 
         self.logger.debug(
             f"STARTING ON PORT:{driverPort} WITH "
-            f"{noOfReduceTasks}: ReduceTasks and "
+            f"{no_of_reduce_tasks}: ReduceTasks and "
             f"{noOfMapTasks}: MapTasks")
 
         inputFiles = glob.glob(f"{request.filesDirectory}/*.txt")
@@ -80,7 +94,7 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
         for port in worker_ports:
 
-            channel = grpc.insecure_channel(f"127.0.0.1:{port}")
+            channel = grpc.insecure_channel(local_port(port))
             try:
                 self.logger.debug(f"CONNETCTING TO WORKER ON: {channel}")
                 grpc.channel_ready_future(channel).result(timeout=10)
@@ -88,8 +102,8 @@ class Driver(driver_pb2_grpc.DriverServicer):
             except grpc.FutureTimeoutError:
                 self.logger.exception(f"COULD NOT CONNECT: {channel}")
 
-            self.workers[port] = [0, workers_pb2_grpc.WorkerStub(channel)]
-            request = workers_pb2.driverPort(port=driverPort)
+            self.workers[port] = [0, worker_pb2_grpc.WorkerStub(channel)]
+            request = worker_pb2.driverPort(port=driverPort)
 
             self.logger.debug(f"CREATING REQUEST")
             statusCode = self.workers[port][1].setDriverPort(request)
@@ -99,43 +113,42 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
         self.logger.debug(f"SUBMITTING MAP TASKS")
         with futures.ThreadPoolExecutor() as executor:
-            mapIdCounter = 0
+            map_id_counter = 0
 
-            for filePath in inputFiles:
-                self.logger.debug(f"PROCESSING {filePath}")
-                if mapIdCounter >= noOfMapTasks:
-                    mapIdCounter = 0
+            for file_path in inputFiles:
+                self.logger.debug(f"PROCESSING {file_path}")
+                if map_id_counter >= noOfMapTasks:
+                    map_id_counter = 0
 
-                workerAvailable = self.retrieve_available_worker()
-                while workerAvailable == False:
-                    time.sleep(3)  # sleep and wait for a worker to be free
-                    workerAvailable = self.retrieve_available_worker()
+                available_worker = self.retrieve_available_worker()
+                while available_worker == False:
+                    wait(seconds=3)
+                    available_worker = self.retrieve_available_worker()
 
                 executor.submit(
                     self.mapTasks,
-                    worker=workerAvailable,
-                    filePath=filePath,
-                    mapIdCounter=mapIdCounter,
-                    noOfReduceTasks=noOfReduceTasks,
+                    file_path=file_path,
+                    map_id=map_id_counter,
+                    port=available_worker,
+                    no_of_reducers=no_of_reduce_tasks,
                 )
 
-                mapIdCounter += 1
+                map_id_counter += 1
 
         self.logger.debug(f"SUBMITTING REDUCE TASKS")
         with futures.ThreadPoolExecutor() as executor:
 
-            for reduceID in range(noOfReduceTasks):
+            for reduceID in range(no_of_reduce_tasks):
+                available_worker = self.retrieve_available_worker()
 
-                workerAvailable = self.retrieve_available_worker()
-
-                while workerAvailable == False:
-                    time.sleep(3)  # sleep and wait for a worker to be free
-                    workerAvailable = self.retrieve_available_worker()
+                while available_worker == False:
+                    wait(seconds=3)
+                    available_worker = self.retrieve_available_worker()
 
                 executor.submit(
                     self.reduceTasks,
-                    workerPort=workerAvailable,
                     reducer_id=reduceID,
+                    port=available_worker,
                 )
 
         return driver_pb2.status(code=200)
@@ -145,16 +158,14 @@ def server():
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     driver_pb2_grpc.add_DriverServicer_to_server(Driver(), server)
 
-    # get driver port
     port = sys.argv[1]
-    server.add_insecure_port(f"127.0.0.1:{port}")
+    server.add_insecure_port(local_port(port))
     server.start()
 
     try:
         while True:
-            time.sleep(1)
+            wait(seconds=1)
     except KeyboardInterrupt:
-        print("KEYBOARD")
         server.stop(0)
 
 

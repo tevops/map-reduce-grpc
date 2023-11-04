@@ -1,0 +1,17 @@
+from counter.worker import Worker
+
+def test_read_input_file(text_path):
+    assert Worker.read_input_file(inputFile=text_path) == [
+        'lorem', 'dolor', 'elit', 'nunc',
+        'augue', 'vitae', 'blandit', 'enim',
+        'tortor', 'ornare', 'at', 'efficitur',
+         'et', 'aenean', 'et'
+    ]
+
+def test_split_to_intermediate(text_path):
+    assert Worker.split_to_intermediate(
+        words=["A", "B", "C", "D"],
+        no_of_reducers=2)==[
+        ['A', 'C'],
+        ['B', 'D']
+    ]

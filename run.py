@@ -1,15 +1,14 @@
 import sys
-from urllib import response
 import grpc
 
-from counter.server import driver_pb2_grpc
 from counter.server import driver_pb2
-from counter.utils.constants import init_folders
+from counter.server import driver_pb2_grpc
+from counter.utils import local_port, init_folders
 
 
 def run():
     init_folders()
-    channel = grpc.insecure_channel("127.0.0.1:4000")
+    channel = grpc.insecure_channel(local_port(4000))
 
     try:
         grpc.channel_ready_future(channel).result(timeout=10)

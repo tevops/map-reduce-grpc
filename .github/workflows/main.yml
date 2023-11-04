@@ -25,7 +25,7 @@ jobs:
         pip install -r requirements-dev.txt
     - name: Test with pytest
       env:
-        PYTHONPATH: src
+        PYTHONPATH: .
       run: |
         echo github ref is = ${{ github.ref }}
         pytest tests

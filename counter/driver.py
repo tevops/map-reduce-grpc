@@ -1,8 +1,5 @@
-import sys
 import glob
 import grpc
-
-from typing import Union
 
 
 from concurrent import futures
@@ -81,15 +78,15 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
     def startDriver(self, request, context):
         no_of_reduce_tasks = request.noOfReducers
-        noOfMapTasks = request.noOfMappers
+        no_of_map_tasks = request.noOfMappers
 
         logger.debug(
             f"STARTING ON PORT:{self.port} WITH "
-            f"{no_of_reduce_tasks}: ReduceTasks and "
-            f"{noOfMapTasks}: MapTasks")
+            f"{no_of_reduce_tasks}: ReduceTasks "
+            f"and {no_of_map_tasks}: MapTasks   ")
 
-        inputFiles = glob.glob(f"{request.filesDirectory}/*.txt")
-        logger.debug(f"Inputfiles {inputFiles}")
+        input_files = glob.glob(f"{request.filesDirectory}/*.txt")
+        logger.debug(f"Inputfiles {input_files}")
 
         worker_ports = [int(port) for port in request.ports.split(',')]
         logger.debug(f"WorkerPort: {worker_ports}")
@@ -117,9 +114,9 @@ class Driver(driver_pb2_grpc.DriverServicer):
         with futures.ThreadPoolExecutor() as executor:
             map_id_counter = 0
 
-            for file_path in inputFiles:
+            for file_path in input_files:
                 logger.debug(f"PROCESSING {file_path}")
-                if map_id_counter >= noOfMapTasks:
+                if map_id_counter >= no_of_map_tasks:
                     map_id_counter = 0
 
                 available_worker = self.retrieve_available_worker()
@@ -166,7 +163,7 @@ def start_driver(port: str, timeout: int):
 
     try:
         while True:
-            wait(seconds=1)
+            wait()
             logger.debug(f"RUNNING ON PORT {port}")
 
     except KeyboardInterrupt:

@@ -1,31 +1,3 @@
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> e802bf5bdba891cc186f8e0f13d1ccc0a61c9681
-from argparse import ArgumentParser
-from configparser import ConfigParser
-from copy import deepcopy
-from pathlib import Path
-
-from counter.driver import start_driver
-from counter.utils import main_logger
-from counter.worker import start_worker
-from counter.manager import submit_task
-
-
-def parse_configs():
-    config = ConfigParser()
-    config.optionxform = str
-    config.read('config.ini')
-    return config
-
-def get_workerPorts(config: ConfigParser)-> str:
-    return ",".join([
-        config[cc]["port"] for cc, _ in config.items() if cc.startswith("Worker")
-    ])
-<<<<<<< HEAD
-=======
-=======
 from pathlib import Path
 from copy import deepcopy
 from argparse import ArgumentParser
@@ -36,10 +8,8 @@ from counter.manager import submit_task
 from counter.utils import (
     get_workerPorts,
     parse_configs,
-    main_logger,
+    main_logger, constants,
 )
->>>>>>> 75e536666533a7178699159358bb94f7e32a65f6
->>>>>>> e802bf5bdba891cc186f8e0f13d1ccc0a61c9681
 
 
 def parse_args():
@@ -103,6 +73,8 @@ def count_words(args, config):
         raise FileNotFoundError(f"Provided input file at {input_file.as_posix()} does not exist")
 def cli(args):
     config = parse_configs()
+    constants.REFRESH_RATE = config["General"].get("refresh_rate")
+
     if args.run:
         start_server(args=args, config=config)
 

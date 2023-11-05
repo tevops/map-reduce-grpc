@@ -141,7 +141,7 @@ def start_worker(port, timeout):
 
     try:
         while True:
-            wait(1)
-            logger.debug(f"RUNNING ON PORT {port}") # fixme - implement refresh-rate
+            wait()
+            logger.debug(f"RUNNING ON PORT {port}")
     except KeyboardInterrupt:
         server.stop(0)

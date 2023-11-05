@@ -29,16 +29,6 @@ class WorkerStub(object):
                 request_serializer=counter_dot_server_dot_worker__pb2.reducerMetadata.SerializeToString,
                 response_deserializer=counter_dot_server_dot_worker__pb2.status.FromString,
                 )
-        self.report_finished = channel.unary_unary(
-                '/workerPackage.Worker/report_finished',
-                request_serializer=counter_dot_server_dot_worker__pb2.check.SerializeToString,
-                response_deserializer=counter_dot_server_dot_worker__pb2.completed.FromString,
-                )
-        self.terminate = channel.unary_unary(
-                '/workerPackage.Worker/terminate',
-                request_serializer=counter_dot_server_dot_worker__pb2.empty.SerializeToString,
-                response_deserializer=counter_dot_server_dot_worker__pb2.status.FromString,
-                )
 
 
 class WorkerServicer(object):
@@ -62,18 +52,6 @@ class WorkerServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def report_finished(self, request, context):
-        """Missing associated documentation comment in .proto file."""
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def terminate(self, request, context):
-        """Missing associated documentation comment in .proto file."""
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
 
 def add_WorkerServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -90,16 +68,6 @@ def add_WorkerServicer_to_server(servicer, server):
             'reduce': grpc.unary_unary_rpc_method_handler(
                     servicer.reduce,
                     request_deserializer=counter_dot_server_dot_worker__pb2.reducerMetadata.FromString,
-                    response_serializer=counter_dot_server_dot_worker__pb2.status.SerializeToString,
-            ),
-            'report_finished': grpc.unary_unary_rpc_method_handler(
-                    servicer.report_finished,
-                    request_deserializer=counter_dot_server_dot_worker__pb2.check.FromString,
-                    response_serializer=counter_dot_server_dot_worker__pb2.completed.SerializeToString,
-            ),
-            'terminate': grpc.unary_unary_rpc_method_handler(
-                    servicer.terminate,
-                    request_deserializer=counter_dot_server_dot_worker__pb2.empty.FromString,
                     response_serializer=counter_dot_server_dot_worker__pb2.status.SerializeToString,
             ),
     }
@@ -159,40 +127,6 @@ class Worker(object):
             metadata=None):
         return grpc.experimental.unary_unary(request, target, '/workerPackage.Worker/reduce',
             counter_dot_server_dot_worker__pb2.reducerMetadata.SerializeToString,
-            counter_dot_server_dot_worker__pb2.status.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def report_finished(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/workerPackage.Worker/report_finished',
-            counter_dot_server_dot_worker__pb2.check.SerializeToString,
-            counter_dot_server_dot_worker__pb2.completed.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def terminate(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/workerPackage.Worker/terminate',
-            counter_dot_server_dot_worker__pb2.empty.SerializeToString,
             counter_dot_server_dot_worker__pb2.status.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)

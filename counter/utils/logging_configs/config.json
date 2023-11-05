@@ -1,0 +1,59 @@
+
+{
+  "version": 1,
+  "disable_existing_loggers": true,
+  "formatters": {
+    "manager": {
+      "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+      "datefmt": "%m-%d %H:%M:%S"
+
+    },
+    "worker": {
+      "format": "WORKER\t%(asctime)s\t-\t%(levelname)s:\t%(message)s",
+      "datefmt": "%m-%d %H:%M:%S"
+
+    },
+    "driver": {
+      "format": "DRIVER\t%(asctime)s\t-\t%(levelname)s:\t%(message)s",
+      "datefmt": "%m-%d %H:%M:%S"
+    }
+  },
+
+  "handlers": {
+    "manager": {
+      "class": "logging.StreamHandler",
+      "formatter": "manager",
+      "stream": "ext://sys.stdout"
+    },
+    "worker": {
+      "class": "logging.StreamHandler",
+      "formatter": "worker",
+      "stream": "ext://sys.stdout"
+    },
+    "driver": {
+      "class": "logging.StreamHandler",
+      "formatter": "driver",
+      "stream": "ext://sys.stdout"
+    }
+  },
+
+  "loggers": {
+    "Worker": {
+      "handlers": ["worker"],
+      "propagate": false
+    },
+    "Driver": {
+      "handlers": ["driver"],
+      "propagate": false
+    },
+    "Manager": {
+      "handlers": ["manager"],
+      "propagate": true
+    },
+    "root": {
+      "handlers":  ["manager"],
+      "propagate": true
+
+    }
+  }
+}

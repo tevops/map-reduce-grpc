@@ -1,6 +1,7 @@
-# noqa: flake8
 import time
+import shutil
 import logging
+from copy import deepcopy
 from typing import Dict, List
 from configparser import ConfigParser
 
@@ -10,21 +11,6 @@ from counter.utils.loggers import get_logger
 main_logger = get_logger(constants.MANAGER)
 worker_logger = get_logger(constants.WORKER)
 driver_logger = get_logger(constants.DRIVER)
-
-def local_port(port) -> str:
-    return f"127.0.0.1:{port}"
-
-def init_folders():
-    for folder in [
-        constants.INTERMEDIATE,
-        constants.OUTPUT,
-    ]:
-        folder.mkdir(exist_ok=True)
-
-
-def wait(seconds: int = constants.REFRESH_RATE):
-    logging.debug(f"WAITING {seconds} SECONDS")
-    time.sleep(seconds)
 
 
 def check_manager(_config: ConfigParser):
@@ -37,8 +23,11 @@ def check_manager(_config: ConfigParser):
     return True
 
 def check_driver(_config: ConfigParser):
-    msg = f"MISSING {constants.PORT} for {constants.DRIVER}"
-    assert _config.has_option(constants.DRIVER, constants.PORT), msg
+
+    for option in [constants.PORT, constants.TIMEOUT]:
+        msg = f"MISSING {option} for {constants.DRIVER}"
+        assert _config.has_option(constants.DRIVER, option), msg
+
     main_logger.debug(f"{constants.DRIVER} block ok")
     return True
 
@@ -46,8 +35,9 @@ def check_driver(_config: ConfigParser):
 def check_workers(_config: ConfigParser):
     for item, _ in _config.items():
         if constants.WORKER in item:
-            msg = f"MISSING {constants.PORT} for {item}"
-            assert _config.has_option(item, constants.PORT), msg
+            for option in [constants.PORT, constants.TIMEOUT]:
+                msg = f"MISSING {option} for {item}"
+                assert _config.has_option(item, option), msg
     main_logger.debug(f"{constants.WORKER} blocks ok")
     return True
 
@@ -89,13 +79,18 @@ class Config:
         self.manager = self._config[constants.MANAGER]
         self.driver = self._config[constants.DRIVER]
         self.workers = {
-            f"{constants.WORKER}{ix}":item for ix, item in enumerate(
+            f"{constants.WORKER}{ix+1}":item for ix, item in enumerate(
                 self.list_workers(
                     _config=self._config
                 )
             )
         }
+        self.update_refresh_rate()
 
+    def update_refresh_rate(self):
+        constants.REFRESH_RATE = int(
+            self._config[constants.GENERAL][constants.refresh_rate]
+        )
 
     @staticmethod
     def list_workers(_config: Dict) -> List:
@@ -109,7 +104,7 @@ class Config:
 
     @property
     def driver_port(self):
-        return self.driver[constants.PORT]
+        return int(self.driver[constants.PORT])
 
     @property
     def refresh_rate(self):
@@ -124,3 +119,25 @@ class Config:
         return int(self.manager[constants.N])
 
 config = Config(ini_path=constants.CONFIG.as_posix())
+
+
+def local_port(port) -> str:
+    return f"127.0.0.1:{port}"
+
+def init_folders():
+    for folder in [
+        constants.INTERMEDIATE,
+        constants.OUTPUT,
+    ]:
+        folder.mkdir(exist_ok=True)
+
+def empty_folders():
+    for folder in [
+        constants.INTERMEDIATE,
+        constants.OUTPUT,
+    ]:
+        shutil.rmtree(folder)
+
+def wait(seconds: int = constants.REFRESH_RATE):
+    logging.debug(f"WAITING {seconds} SECONDS")
+    time.sleep(seconds)

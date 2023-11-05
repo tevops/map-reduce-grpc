@@ -25,7 +25,11 @@ def submit_task(filesDirectory: str):
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
-        sys.exit("Error connecting to server")
+        sys.exit(
+            f"ERROR CONNECTING THE DRIVER "
+            f"ON PORT {config.driver_port}"
+            f"; MAKE SURE IT'S UP&RUNNING."
+        )
     else:
         stub = driver_pb2_grpc.DriverStub(channel)
         request = driver_pb2.processData(

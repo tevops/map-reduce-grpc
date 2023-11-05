@@ -13,7 +13,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1b\x63ounter/server/worker.proto\x12\rworkerPackage\"\x07\n\x05\x65mpty\"\x1d\n\x0freducerMetadata\x12\n\n\x02id\x18\x01 \x01(\x05\"\x16\n\x06status\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\"\x15\n\x05\x63heck\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\"\x1b\n\tcompleted\x12\x0e\n\x06result\x18\x01 \x01(\x08\"D\n\x0bmapMetadata\x12\x10\n\x08\x66ilePath\x18\x01 \x01(\t\x12\r\n\x05mapID\x18\x02 \x01(\x05\x12\x14\n\x0cnoOfReducers\x18\x03 \x01(\x05\"\x1a\n\ndriverPort\x12\x0c\n\x04port\x18\x01 \x01(\x05\x32\xc3\x02\n\x06Worker\x12\x41\n\rsetDriverPort\x12\x19.workerPackage.driverPort\x1a\x15.workerPackage.status\x12\x38\n\x03map\x12\x1a.workerPackage.mapMetadata\x1a\x15.workerPackage.status\x12?\n\x06reduce\x12\x1e.workerPackage.reducerMetadata\x1a\x15.workerPackage.status\x12\x41\n\x0freport_finished\x12\x14.workerPackage.check\x1a\x18.workerPackage.completed\x12\x38\n\tterminate\x12\x14.workerPackage.empty\x1a\x15.workerPackage.statusb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1b\x63ounter/server/worker.proto\x12\rworkerPackage\"\x07\n\x05\x65mpty\"\x1d\n\x0freducerMetadata\x12\n\n\x02id\x18\x01 \x01(\x05\"\x16\n\x06status\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\"\x15\n\x05\x63heck\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\"\x1b\n\tcompleted\x12\x0e\n\x06result\x18\x01 \x01(\x08\"D\n\x0bmapMetadata\x12\x10\n\x08\x66ilePath\x18\x01 \x01(\t\x12\r\n\x05mapID\x18\x02 \x01(\x05\x12\x14\n\x0cnoOfReducers\x18\x03 \x01(\x05\"\x1a\n\ndriverPort\x12\x0c\n\x04port\x18\x01 \x01(\x05\x32\xc6\x01\n\x06Worker\x12\x41\n\rsetDriverPort\x12\x19.workerPackage.driverPort\x1a\x15.workerPackage.status\x12\x38\n\x03map\x12\x1a.workerPackage.mapMetadata\x1a\x15.workerPackage.status\x12?\n\x06reduce\x12\x1e.workerPackage.reducerMetadata\x1a\x15.workerPackage.statusb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,5 +35,5 @@ if _descriptor._USE_C_DESCRIPTORS == False:
   _globals['_DRIVERPORT']._serialized_start=232
   _globals['_DRIVERPORT']._serialized_end=258
   _globals['_WORKER']._serialized_start=261
-  _globals['_WORKER']._serialized_end=584
+  _globals['_WORKER']._serialized_end=459
 # @@protoc_insertion_point(module_scope)

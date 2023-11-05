@@ -25,6 +25,7 @@ WORKER = "Worker"
 PORT = "port"
 M = "noOfReducers"
 N = "noOfMappers"
+TIMEOUT = "timeout"
 
 # OTHER
 refresh_rate = "refresh_rate"

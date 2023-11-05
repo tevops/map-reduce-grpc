@@ -8,7 +8,7 @@ from counter.manager import submit_task
 from counter.utils import (
     main_logger,
     constants,
-    config,
+    config, empty_folders,
 )
 
 
@@ -54,19 +54,13 @@ def start_server(args, config):
     else:
         pass
 
-def count_words(args, config):
+def count_words(args):
+    empty_folders()
     main_logger.debug("COUNTING WORDS")
     input_file = Path(args.input_file)
     if input_file.exists():
         if input_file.is_dir():
-            params = deepcopy(dict(config["Manager"]))
-
-            params.update(
-                {
-                    "filesDirectory": args.input_file,
-                }
-            )
-            submit_task(**params)
+            submit_task(filesDirectory=input_file.as_posix())
         else:
             raise ValueError(f"Provided --input_file at {input_file.as_posix()} is not a directory")
     else:
@@ -75,10 +69,13 @@ def cli(args):
     constants.REFRESH_RATE = config.refresh_rate
 
     if args.run:
-        start_server(args=args, config=config)
+        start_server(
+            args=args,
+            config=config,
+        )
 
     if args.input_file:
-        count_words(args=args, config=config)
+        count_words(args=args)
 
 if __name__ == '__main__':
     cli(parse_args())

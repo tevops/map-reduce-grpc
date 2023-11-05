@@ -62,9 +62,6 @@ class Worker(WorkerServicer):
 
         return worker.status(code=200)
 
-    def terminate(self, request, context):
-        pass
-
     @staticmethod
     def read_input_file(inputFile: str) -> List:
         """ Returns all substrings with alphabetic characters. """
@@ -143,11 +140,8 @@ def start_worker(port, timeout):
 
 
     server.add_insecure_port(local_port(port))
-    server.start()
-
     try:
-        while True:
-            wait()
-            logger.debug(f"RUNNING ON PORT {port}")
+        server.start()
     except KeyboardInterrupt:
         server.stop(0)
+    server.wait_for_termination(timeout=int(timeout))

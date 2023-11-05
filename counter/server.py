@@ -2,14 +2,13 @@ import glob
 import json
 import uuid
 import grpc
-from typing import List, Tuple
 
-from itertools import product
 from concurrent import futures
+from itertools import product
+from typing import List, Tuple
 
 from counter.grpc_files import driver_pb2
 from counter.grpc_files import driver_pb2_grpc
-
 from counter.utils import (
     driver_logger as logger,
     local_port,
@@ -27,9 +26,9 @@ from counter.utils.constants import (
 def empty_task():
     return driver_pb2.taskMetadata(
         {
-            "taskType": None,
-            "taskData": None,
-            "taskID": 0,
+            "taskType": "None",
+            "taskData": "None",
+            "taskID": "0",
         }
     )
 
@@ -98,7 +97,8 @@ class Driver(driver_pb2_grpc.DriverServicer):
         return driver_pb2.taskMetadata(
                 taskType=MAP,
                 taskID=task_id,
-                taskData=str(json.dumps(
+                taskData=str(
+                    json.dumps(
                                     dict(
                                     map_id=map_id,
                                     input_file=input_file,

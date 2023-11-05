@@ -13,7 +13,7 @@ from counter.grpc_files import worker_pb2, worker_pb2_grpc
 from counter.grpc_files import driver_pb2, driver_pb2_grpc
 
 from counter.utils.constants import (
-    OUTPUT, INTERMEDIATE,
+    OUTPUT, INTERMEDIATE, MAP, REDUCE,
 )
 from counter.utils import (
     worker_logger as logger,
@@ -48,7 +48,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                 task = driver.requestTask(
                     driver_pb2.task(count=1)
                 )
-                if task.taskType:
+                if task.taskType in [MAP, REDUCE]:
                     getattr(self, task.taskType).__call__(
                         **json.loads(task.taskData)
                     )
@@ -64,7 +64,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
             except grpc.FutureTimeoutError:
                 logger.exception(f"COULD NOT CONNECT: {channel}")
-            wait(5)
+                wait(5)
 
 
     def map(self, input_file: str, no_of_reducers: int, map_id: int) -> None:

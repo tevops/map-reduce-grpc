@@ -7,9 +7,9 @@ import counter.utils.constants
 from configparser import ConfigParser
 from counter.utils.loggers import get_logger
 
-main_logger = get_logger("Main")
+main_logger = get_logger("Manager")
 worker_logger = get_logger("Worker")
-driver_logger = get_logger("Driver")
+# driver_logger =
 
 def local_port(port) -> str:
     return f"127.0.0.1:{port}"

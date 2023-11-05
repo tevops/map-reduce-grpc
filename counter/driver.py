@@ -1,4 +1,6 @@
 import glob
+import logging
+
 import grpc
 
 
@@ -12,9 +14,13 @@ from counter.server import driver_pb2
 from counter.server import driver_pb2_grpc
 
 from counter.utils import (
-    local_port, wait,
-    driver_logger as logger,
+    get_logger,
+    local_port,
+    wait,
+
 )
+from counter.utils.constants import OUTPUT
+logger = get_logger("Driver")
 
 class Driver(driver_pb2_grpc.DriverServicer):
 
@@ -22,6 +28,9 @@ class Driver(driver_pb2_grpc.DriverServicer):
         super().__init__()
         self.port=4000 # fixme - retrieve from config
         self.workers = {}
+        self.no_of_reduce_tasks_submitted: int = 0
+        self.no_of_map_tasks_submitted: int = 0
+
         logger.debug("-- init -- ")
 
     def retrieve_available_worker(self):
@@ -77,13 +86,12 @@ class Driver(driver_pb2_grpc.DriverServicer):
         return
 
     def startDriver(self, request, context):
-        no_of_reduce_tasks = request.noOfReducers
-        no_of_map_tasks = request.noOfMappers
-
+        self.no_of_reduce_tasks_submitted = request.noOfReducers
+        self.no_of_map_tasks_submitted = request.noOfMappers
         logger.debug(
             f"STARTING ON PORT:{self.port} WITH "
-            f"{no_of_reduce_tasks}: ReduceTasks "
-            f"and {no_of_map_tasks}: MapTasks   ")
+            f"{self.no_of_reduce_tasks_submitted}: ReduceTasks "
+            f"and {self.no_of_map_tasks_submitted}: MapTasks   ")
 
         input_files = glob.glob(f"{request.filesDirectory}/*.txt")
         logger.debug(f"Inputfiles {input_files}")
@@ -116,7 +124,7 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
             for file_path in input_files:
                 logger.debug(f"PROCESSING {file_path}")
-                if map_id_counter >= no_of_map_tasks:
+                if map_id_counter >= self.no_of_map_tasks_submitted:
                     map_id_counter = 0
 
                 available_worker = self.retrieve_available_worker()
@@ -129,7 +137,7 @@ class Driver(driver_pb2_grpc.DriverServicer):
                     file_path=file_path,
                     map_id=map_id_counter,
                     port=available_worker,
-                    no_of_reducers=no_of_reduce_tasks,
+                    no_of_reducers=self.no_of_reduce_tasks_submitted,
                 )
 
                 map_id_counter += 1
@@ -137,7 +145,7 @@ class Driver(driver_pb2_grpc.DriverServicer):
         logger.debug(f"SUBMITTING REDUCE TASKS")
         with futures.ThreadPoolExecutor() as executor:
 
-            for reduceID in range(no_of_reduce_tasks):
+            for reduceID in range(self.no_of_reduce_tasks_submitted):
                 available_worker = self.retrieve_available_worker()
 
                 while available_worker == False:
@@ -152,7 +160,9 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
         return driver_pb2.status(code=200)
 
-
+    def tasks_complete(self):
+        output_files = glob.glob(f"{OUTPUT}/out-*")
+        return len(output_files) == self.no_of_reduce_tasks_submitted
 
 def start_driver(port: str, timeout: int):
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))

@@ -1,10 +1,9 @@
 import json
 import logging
+from logging import config
 
-from logging.config import dictConfig
-from pathlib import Path
 from sys import argv
-from typing import ClassVar
+from pathlib import Path
 
 def load_logging_config():
     with open((
@@ -34,7 +33,7 @@ def get_logger(name: str) -> logging.Logger:
         logging,
         get_level_from_cli(),
     )
-    dictConfig(CONFIG)
+    config.dictConfig(CONFIG)
 
     logger = logging.getLogger(name)
     return logger

@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package workerPackage;
+
+service Worker {
+    rpc askForTask(driverPort) returns (empty);
+}
+
+message empty {}
+
+message driverPort {
+    int32 port = 1;
+}
+
+message status {
+    int32 code = 1;
+}

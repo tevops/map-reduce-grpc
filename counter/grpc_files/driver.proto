@@ -26,10 +26,11 @@ message task {
 }
 
 message taskMetadata {
-    int32 taskData = 1;
+    string taskData = 1;
     string taskType = 2;
+    string taskID = 3;
 }
 
 message taskStatus {
-    string taskData = 1;
+    string taskID = 1;
 }

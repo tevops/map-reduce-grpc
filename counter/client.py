@@ -26,16 +26,15 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
         self.askForTask(
                     worker_pb2.driverPort(
-                        port=config.driver_port,
-                    ),
-                    context=None,
+                        port=int(config.driver_port),
+                    )
                 )
 
 
         logger.debug('--init--')
         super().__init__()
 
-    def askForTask(self, request, context):
+    def askForTask(self, request, context=None):
         logger.info(f"CONNECTING TO DRIVER ON: {request.port}")
         channel = grpc.insecure_channel(
             local_port(port=request.port)
@@ -56,8 +55,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
                     driver.reportTask(
                         driver_pb2.taskStatus(
-                            filePath=task.filePath,
-                            complete=True,
+                            taskID=request.taskID,
                         )
                     )
                 else:

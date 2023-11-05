@@ -1,13 +1,12 @@
 import glob
 import json
-
+import uuid
 import grpc
-from typing import List
+from typing import List, Tuple
 
 from itertools import product
 from concurrent import futures
 
-# from counter import empty_task
 from counter.grpc_files import driver_pb2
 from counter.grpc_files import driver_pb2_grpc
 
@@ -30,18 +29,22 @@ def empty_task():
         {
             "taskType": None,
             "taskData": None,
+            "taskID": 0,
         }
     )
 
 class Driver(driver_pb2_grpc.DriverServicer):
 
-    noOfMappers: int
-    noOfReducers: int
-    pending_map_ids: List
-    pending_raw_files: List
-    pending_reduce_ids: List
-    logger.info(f"-- init -- RUNNING ON PORT:{config.driver_port}")
+    def __init__(self):
+        self.noOfMappers: int = 0
+        self.noOfReducers: int = 0
+        self.pending_map_ids: List = []
+        self.pending_raw_files: List = []
+        self.pending_reduce_ids: List = []
+        logger.info(f"-- init -- RUNNING ON PORT:{config.driver_port}")
 
+        self.sent_tasks: List = []
+        self.recevied_tasks: List = []
 
     def map_tasks_finished(self) -> bool:
         folder_content = [
@@ -90,9 +93,11 @@ class Driver(driver_pb2_grpc.DriverServicer):
         return driver_pb2.status(code=200)
 
     @staticmethod
-    def define_map_task(input_file: str, no_of_reducers: int, map_id: int):
+    def define_map_task(input_file: str, no_of_reducers: int, map_id: int) -> Tuple:
+        task_id = uuid.uuid4()
         return driver_pb2.taskMetadata(
                 taskType=MAP,
+                taskID=task_id,
                 taskData=str(json.dumps(
                                     dict(
                                     map_id=map_id,
@@ -102,45 +107,54 @@ class Driver(driver_pb2_grpc.DriverServicer):
                                     )
                                 )
                             )
-                        )
+                        ), task_id
 
     @staticmethod
     def define_reduce_task(reduce_id: int):
         return driver_pb2.taskMetadata(
                 taskType=REDUCE,
+                taskID=uuid.uuid4(),
                 taskData=str(
                     json.dumps(dict(reduce_id=reduce_id))
                             )
                         )
 
-    def check_task_status(self):
+    def all_tasks_finished(self):
         assert all(
             [
                 self.map_tasks_finished(),
-                self.reduce_tasks_finished()
-             ]
+                self.reduce_tasks_finished(),
+                set(self.sent_tasks) == set(self.recevied_tasks),
+
+            ]
         )
 
     def requestTask(self, request, context):
-
         try:
-            return self.define_map_task(
+            task, idx = self.define_map_task(
                 input_file=self.pending_raw_files.pop(),
                 map_id=self.pending_map_ids.pop(),
                 no_of_reducers=self.noOfReducers
             )
+            self.sent_tasks.append(idx)
+            return task
 
         except IndexError:
             try:
-                return self.define_reduce_task(
+                task, idx = self.define_reduce_task(
                     reduce_id=self.pending_reduce_ids.pop()
                 )
+                self.sent_tasks.append(idx)
+                return task
 
             except IndexError:
-                return empty_task()
+                if self.all_tasks_finished():
+                    return empty_task()
+                else:
+                    wait()
 
     def reportTask(self, request, context):
-        self.check_task_status()
+        self.recevied_tasks.append(request.taskID)
 
 
 

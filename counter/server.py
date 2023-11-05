@@ -83,8 +83,8 @@ class Driver(driver_pb2_grpc.DriverServicer):
         logger.info(
             "".join(
                 [
-                    " {}: REDUCE tasks".format(self.noOfReducers),
-                    " {}: MAP tasks OVER FILS:\n".format(self.noOfMappers),
+                    " {} REDUCE tasks".format(self.noOfReducers),
+                    " {} MAP tasks OVER FILS:\n".format(self.noOfMappers),
                     "{}".format('\n'.join(self.pending_raw_files)),
                 ]
             )

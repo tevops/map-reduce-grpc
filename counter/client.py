@@ -22,17 +22,7 @@ from counter.utils import (
 )
 
 class Worker(worker_pb2_grpc.WorkerServicer):
-    def __init__(self):
-
-        self.askForTask(
-                    worker_pb2.driverPort(
-                        port=int(config.driver_port),
-                    )
-                )
-
-
-        logger.debug('--init--')
-        super().__init__()
+    logger.debug('--init--')
 
     def askForTask(self, request, context=None):
         logger.info(f"CONNECTING TO DRIVER ON: {request.port}")
@@ -65,7 +55,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
             except grpc.FutureTimeoutError:
                 logger.exception(f"COULD NOT CONNECT: {channel}")
                 wait(5)
-
+        return worker_pb2.status(code=200)
 
     def map(self, input_file: str, no_of_reducers: int, map_id: int) -> None:
         logger.debug("STARTING MAP PROCESS")
@@ -170,17 +160,25 @@ def start_worker(port, timeout):
     server.start()
 
     try:
-        # channel = grpc.insecure_channel(
-        #     local_port(port=port)
-        # )
+        channel = grpc.insecure_channel(
+            local_port(port=port)
+        )
 
-        # stub = worker_pb2_grpc.WorkerStub(channel)
-        # stub.askForTask(
-        #     worker_pb2.driverPort(
-        #         port=config.driver_port,
-        #     )
-        # )
-        server.wait_for_termination(timeout=timeout)
+        stub = worker_pb2_grpc.WorkerStub(channel)
+        while True:
+            try:
+                logger.debug(f"ATTEMPTING askForTask({config.driver_port})")
+                result = stub.askForTask(
+                    worker_pb2.driverPort(
+                        port=int(config.driver_port),
+                    )
+                )
+                server.wait_for_termination(timeout=int(timeout))
+
+            except Exception as e:
+                logger.critical(e)
+                wait(1)
+
 
     except KeyboardInterrupt:
         server.stop(0)

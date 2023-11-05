@@ -3,7 +3,7 @@ syntax = "proto3";
 package workerPackage;
 
 service Worker {
-    rpc askForTask(driverPort) returns (empty);
+    rpc askForTask(driverPort) returns (status);
 }
 
 message empty {}

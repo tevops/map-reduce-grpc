@@ -6,9 +6,9 @@ from counter.driver import start_driver
 from counter.worker import start_worker
 from counter.manager import submit_task
 from counter.utils import (
-    get_workerPorts,
-    parse_configs,
-    main_logger, constants,
+    main_logger,
+    constants,
+    config,
 )
 
 
@@ -43,10 +43,12 @@ def parse_args():
 def start_server(args, config):
     main_logger.debug("STARTING SERVER")
     if args.run == "Driver":
-        start_driver(**dict(config['Driver'].items()))
+        start_driver(**config.driver)
     elif args.run.startswith("Worker"):
         try:
-            start_worker(**dict(config[args.run].items()))
+            worker_config =  config.workers.get(args.run)
+            start_worker(**dict(worker_config.items()))
+
         except KeyError:
             main_logger.critical(f"DEFINE {args.start} IN config.ini FILE")
     else:
@@ -62,8 +64,6 @@ def count_words(args, config):
             params.update(
                 {
                     "filesDirectory": args.input_file,
-                    "port": int(config['Driver'].get("port")),
-                    "workerPorts": get_workerPorts(config=config),
                 }
             )
             submit_task(**params)
@@ -72,8 +72,7 @@ def count_words(args, config):
     else:
         raise FileNotFoundError(f"Provided input file at {input_file.as_posix()} does not exist")
 def cli(args):
-    config = parse_configs()
-    constants.REFRESH_RATE = config["General"].get("refresh_rate")
+    constants.REFRESH_RATE = config.refresh_rate
 
     if args.run:
         start_server(args=args, config=config)

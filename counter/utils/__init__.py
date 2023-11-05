@@ -1,22 +1,22 @@
 # noqa: flake8
 import time
 import logging
-
-import counter.utils.constants
-
+from typing import Dict, List
 from configparser import ConfigParser
+
+from counter.utils import constants
 from counter.utils.loggers import get_logger
 
-main_logger = get_logger("Manager")
-worker_logger = get_logger("Worker")
-# driver_logger =
+main_logger = get_logger(constants.MANAGER)
+worker_logger = get_logger(constants.WORKER)
+driver_logger = get_logger(constants.DRIVER)
 
 def local_port(port) -> str:
     return f"127.0.0.1:{port}"
 
 def init_folders():
     for folder in [
-        constants.INTEMEDIATE,
+        constants.INTERMEDIATE,
         constants.OUTPUT,
     ]:
         folder.mkdir(exist_ok=True)
@@ -26,39 +26,101 @@ def wait(seconds: int = constants.REFRESH_RATE):
     logging.debug(f"WAITING {seconds} SECONDS")
     time.sleep(seconds)
 
-def check_config(config: ConfigParser) -> ConfigParser:
-    main_logger.info("CHECKING CONFIG")
 
+def check_manager(_config: ConfigParser):
     for item, option in [
-        ("Manager", "noOfReducers"),
-        ("Manager", "noOfMappers"),
+        (constants.MANAGER, constants.M),
+        (constants.MANAGER, constants.N),
     ]:
-        assert config.has_option(item, option)
+        assert _config.has_option(item, option)
+    main_logger.debug(f"{constants.MANAGER} block ok")
+    return True
 
-    workers = [f"Worker{ix}" for ix in range(1, len(config.items()) - 3)]
-    for option in ("port", "timeout"):
-        for item in ["Driver"] + workers:
-            assert config.has_option(item, option), f"MISSING {option} for {item}"
+def check_driver(_config: ConfigParser):
+    msg = f"MISSING {constants.PORT} for {constants.DRIVER}"
+    assert _config.has_option(constants.DRIVER, constants.PORT), msg
+    main_logger.debug(f"{constants.DRIVER} block ok")
+    return True
 
-    worker_ports = get_workerPorts(config=config)
-    assert len(
-        set(worker_ports.split(","))
-    )==len(
-        worker_ports.split(",")
-    ), "PORT COLLISION IN CONFIG"
 
+def check_workers(_config: ConfigParser):
+    for item, _ in _config.items():
+        if constants.WORKER in item:
+            msg = f"MISSING {constants.PORT} for {item}"
+            assert _config.has_option(item, constants.PORT), msg
+    main_logger.debug(f"{constants.WORKER} blocks ok")
+    return True
+
+def check_ports(_config: ConfigParser):
+    _ports = []
+    for item, _ in _config.items():
+        if _config.has_option(item, constants.PORT):
+            _ports.append(_.get(constants.PORT))
+    assert len(set(_ports))==len(_ports)
+    main_logger.debug("NO PORT COLLISION")
+    return True
+
+def check_config(config: ConfigParser) -> ConfigParser:
+    """
+    Checks whether the config.ini file
+    is properly constructed.
+    """
+
+    main_logger.info("CHECKING CONFIG")
+    check_manager(_config=config)
+    check_driver(_config=config)
+    check_workers(_config=config)
+    check_ports(_config=config)
     main_logger.info("CONFIG IS PROPER")
     return config
 
 
-def parse_configs():
+def parse_configs(ini_file: str):
     config = ConfigParser()
     config.optionxform = str
-    config.read('config.ini')
-    return check_config(config)
+    config.read(ini_file)
+    return check_config(config=config).items()
 
 
-def get_workerPorts(config: ConfigParser) -> str:
-    return ",".join([
-        config[cc]["port"] for cc, _ in config.items() if cc.startswith("Worker")
-    ])
+class Config:
+
+    def __init__(self, ini_path: str):
+        self._config = dict(parse_configs(ini_file=ini_path))
+        self.manager = self._config[constants.MANAGER]
+        self.driver = self._config[constants.DRIVER]
+        self.workers = {
+            f"{constants.WORKER}{ix}":item for ix, item in enumerate(
+                self.list_workers(
+                    _config=self._config
+                )
+            )
+        }
+
+
+    @staticmethod
+    def list_workers(_config: Dict) -> List:
+        return [_config[item] for item in _config.keys() if constants.WORKER in item]
+
+    @property
+    def worker_ports(self):
+        return [
+            worker[constants.PORT] for worker in self.workers.values()
+        ]
+
+    @property
+    def driver_port(self):
+        return self.driver[constants.PORT]
+
+    @property
+    def refresh_rate(self):
+        return self._config[constants.GENERAL][constants.refresh_rate]
+
+    @property
+    def M(self) -> int:
+        return int(self.manager[constants.M])
+
+    @property
+    def N(self) -> int:
+        return int(self.manager[constants.N])
+
+config = Config(ini_path=constants.CONFIG.as_posix())

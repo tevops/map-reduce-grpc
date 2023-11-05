@@ -6,6 +6,7 @@ service Worker {
     rpc setDriverPort(driverPort) returns (status);
     rpc map(mapMetadata) returns (status);
     rpc reduce(reducerMetadata) returns (status);
+    rpc report_finished(check) returns (completed);
     rpc terminate(empty) returns (status);
 }
 
@@ -17,6 +18,14 @@ message reducerMetadata {
 
 message status {
     int32 code = 1;
+}
+
+message check {
+    int32 code = 1;
+}
+
+message completed {
+    bool result = 1;
 }
 
 message mapMetadata {

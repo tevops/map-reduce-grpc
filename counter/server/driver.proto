@@ -16,5 +16,4 @@ message processData {
     string filesDirectory = 1;
     int32 noOfReducers = 2;
     int32 noOfMappers = 3;
-    string ports = 4;
 }

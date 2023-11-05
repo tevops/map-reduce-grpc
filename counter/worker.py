@@ -17,11 +17,12 @@ from counter.server.worker_pb2_grpc import (
 )
 
 from counter.utils.constants import (
-    OUTPUT, INTEMEDIATE,
+    OUTPUT, INTERMEDIATE,
 )
 from counter.utils import (
-    local_port, wait,
     worker_logger as logger,
+    local_port,
+    wait, main_logger,
 )
 
 class Worker(WorkerServicer):
@@ -60,6 +61,10 @@ class Worker(WorkerServicer):
         self.write_reduce_results(reduce_id=request.id, results=final_results)
 
         return worker.status(code=200)
+
+    def terminate(self, request, context):
+        pass
+
     @staticmethod
     def read_input_file(inputFile: str) -> List:
         """ Returns all substrings with alphabetic characters. """
@@ -97,7 +102,7 @@ class Worker(WorkerServicer):
     def write_map_results(mapid: int, bucket_id: int, results: List):
         with open(
                 Path(
-                    INTEMEDIATE,
+                    INTERMEDIATE,
                     f"mr-{mapid}-{bucket_id}",
                 ).as_posix(),  "w+") as file:
             file.write("\n".join(results))
@@ -105,7 +110,7 @@ class Worker(WorkerServicer):
     @staticmethod
     def collect_intermediate_files(request_id):
         logger.debug(f"COLLECTING INTERMEDIATE FILES")
-        return glob.glob(f"./{INTEMEDIATE.name}/*-{request_id}")
+        return glob.glob(f"./{INTERMEDIATE.name}/*-{request_id}")
 
     @staticmethod
     def apply_counting(intermediate_files: List):
@@ -132,6 +137,7 @@ class Worker(WorkerServicer):
 
 
 def start_worker(port, timeout):
+    main_logger.info(f"STARTING WORKER ON {port}")
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=1))
     add_worker(Worker(), server)
 

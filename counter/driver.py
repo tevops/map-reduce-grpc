@@ -1,6 +1,4 @@
 import glob
-import logging
-
 import grpc
 
 
@@ -14,13 +12,13 @@ from counter.server import driver_pb2
 from counter.server import driver_pb2_grpc
 
 from counter.utils import (
-    get_logger,
+    driver_logger as logger,
     local_port,
+    config,
     wait,
 
 )
 from counter.utils.constants import OUTPUT
-logger = get_logger("Driver")
 
 class Driver(driver_pb2_grpc.DriverServicer):
 
@@ -96,10 +94,8 @@ class Driver(driver_pb2_grpc.DriverServicer):
         input_files = glob.glob(f"{request.filesDirectory}/*.txt")
         logger.debug(f"Inputfiles {input_files}")
 
-        worker_ports = [int(port) for port in request.ports.split(',')]
-        logger.debug(f"WorkerPort: {worker_ports}")
-
-        for port in worker_ports:
+        logger.debug(f"WorkerPort: {config.worker_ports}")
+        for port in config.worker_ports:
 
             channel = grpc.insecure_channel(local_port(port))
             try:

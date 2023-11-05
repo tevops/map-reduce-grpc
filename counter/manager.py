@@ -1,6 +1,7 @@
 import sys
 import grpc
 
+from counter.utils import config
 from counter.server import driver_pb2
 from counter.server import driver_pb2_grpc
 from counter.utils import (
@@ -11,18 +12,14 @@ from counter.utils import (
 from counter.utils.constants import OUTPUT
 
 
-def submit_task(port, filesDirectory, noOfReducers,noOfMappers, workerPorts ):
+def submit_task(filesDirectory: str):
     """
-    Submits a task to Workers via Driver.
-        :param port: Driver port
+    Submits a task to Driver.
         :param filesDirectory: Directory from where to read the files
-        :param noOfReducers: Number of reduce operations
-        :param noOfMappers: Number of map operations
-        :param workerPorts: Ports of worker separated with a | e.g. '4001|4002'
     """
     init_folders()
     channel = grpc.insecure_channel(
-        local_port(port=port)
+        local_port(port=config.driver_port)
     )
 
     try:
@@ -33,9 +30,8 @@ def submit_task(port, filesDirectory, noOfReducers,noOfMappers, workerPorts ):
         stub = driver_pb2_grpc.DriverStub(channel)
         request = driver_pb2.processData(
             filesDirectory=filesDirectory,
-            noOfReducers=int(noOfReducers),
-            noOfMappers=int(noOfMappers),
-            ports=workerPorts,
+            noOfReducers=config.M,
+            noOfMappers=config.N,
         )
         result = stub.startDriver(request)
         if result.code == 200:

@@ -10,13 +10,14 @@ your local machine
 
 ./ 
   ├─ counter/
-  │  ├─ server/
+  │  ├─ grpc_files/
   │  │  ├─ *pb2*.py     # generated via grpcio
   │  │  └─ *.proto/     # source for grpcio
   │  ├─ utils/          # logging, constants, file-handling, misc utils
-  │  ├─ driver.py       # implements .startDriver(), .mapTasks(), .reduceTasks() methods
-  │  └─ worker.py       # implements Worker .setDriverPort, .map() and .reduce() methods
-  ├─ main.py            # submits tasks to Driver  
+  │  ├─ client.py       # implements Worker, .map() and .reduce() methods
+  │  ├─ manager.py      # calls .startDriver() methods (i.e. submits folder for counting)
+  │  └─ server.py       # implements Driver methods
+  ├─ main.py            # starts Workers, Driver and submits tasks to Driver  
   ├─ intermediate       # created by main.py
   ├─ output             # created by main.py
   ├─ config.ini         # used by main.py
@@ -30,9 +31,10 @@ your local machine
 > The only reason for pushing directory of ```input_files``` to git is to make the <b>testing easy</b> - under normal circumstances I would include it in ```.gitignore```
 
 ## Brief
-```Driver``` divides the total work as tasks to ```Worker```s. 
-There are two types of taks ```map``` and ```reduce```. At mapping the 
-input files are divided into equal intermediate files among available ```Worker```s
+```Driver``` divides the total work as tasks to ```Worker```s as they request. Both of the classes can be started independently
+regardless of order. ```Driver``` is assigned which input folder to apply counting on via ```manager.py```. Meanwhile, workers
+once started ask for tasks from ```Driver``` until the latter runs out of them. If all tasks are complete, empty messages are
+exchanged and everyone shuts down via ```wait_for_termination(timeouot: int)```.
 
 ## Usage
 > [!NOTE]  

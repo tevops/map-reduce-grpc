@@ -5,7 +5,6 @@ from configparser import ConfigParser
 
 from counter.utils import constants
 
-
 @pytest.fixture
 def text_path():
     return Path(__file__).parent.joinpath(

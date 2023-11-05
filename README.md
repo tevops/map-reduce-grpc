@@ -78,3 +78,9 @@ noOfMappers = 2
 
 ```
 
+> [!NOTE]  
+> Logging level.
+Controlling logging level is done via ```--llevel:[LEVEL]``` type argument. e.g. to set the worker_logger's level at ```DEBUG``` run like this.
+```bash
+    python main.py --run Worker1 --llevel:DEBUG
+```

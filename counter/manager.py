@@ -2,8 +2,8 @@ import sys
 import grpc
 
 from counter.utils import config
-from counter.server import driver_pb2
-from counter.server import driver_pb2_grpc
+from counter.grpc_files import driver_pb2
+from counter.grpc_files import driver_pb2_grpc
 from counter.utils import (
     init_folders,
     main_logger,
@@ -12,7 +12,7 @@ from counter.utils import (
 from counter.utils.constants import OUTPUT
 
 
-def submit_task(filesDirectory: str):
+def submit_task_to_driver(filesDirectory: str):
     """
     Submits a task to Driver.
         :param filesDirectory: Directory from where to read the files
@@ -27,17 +27,18 @@ def submit_task(filesDirectory: str):
     except grpc.FutureTimeoutError:
         sys.exit(
             f"ERROR CONNECTING THE DRIVER "
-            f"ON PORT {config.driver_port}"
-            f"; MAKE SURE IT'S UP&RUNNING."
+            f"ON PORT {config.driver_port} "
+            f"; MAKE SURE IT'S UP & RUNNING."
         )
     else:
         stub = driver_pb2_grpc.DriverStub(channel)
-        request = driver_pb2.processData(
-            filesDirectory=filesDirectory,
-            noOfReducers=config.M,
-            noOfMappers=config.N,
+        result = stub.startDriver(
+            driver_pb2.processData(
+                filesDirectory=filesDirectory,
+                noOfReducers=config.M,
+                noOfMappers=config.N,
+            )
         )
-        result = stub.startDriver(request)
         if result.code == 200:
             main_logger.info(
                 f"FILES SENT TO COUNTING, RESULTS WILL "

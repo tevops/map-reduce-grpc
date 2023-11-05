@@ -1,7 +1,7 @@
-from counter.worker import Worker
+from counter.client import Worker
 
 def test_read_input_file(text_path):
-    assert set(Worker.read_input_file(inputFile=text_path)) == {
+    assert set(Worker.read_input_file(input_file=text_path)) == {
         'lorem', 'dolor', 'elit',
         'nunc', 'augue', 'vitae',
         'tortor', 'et', 'aenean',

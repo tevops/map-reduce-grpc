@@ -27,5 +27,9 @@ M = "noOfReducers"
 N = "noOfMappers"
 TIMEOUT = "timeout"
 
+# PROTO
+MAP = "map"
+REDUCE = "reduce"
+
 # OTHER
 refresh_rate = "refresh_rate"

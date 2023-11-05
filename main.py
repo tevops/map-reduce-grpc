@@ -1,14 +1,14 @@
 from pathlib import Path
-from copy import deepcopy
 from argparse import ArgumentParser
 
-from counter.driver import start_driver
-from counter.worker import start_worker
-from counter.manager import submit_task
+from counter.server import start_driver
+from counter.client import start_worker
+from counter.manager import submit_task_to_driver
 from counter.utils import (
+    empty_folders,
     main_logger,
     constants,
-    config, empty_folders,
+    config,
 )
 
 
@@ -60,7 +60,7 @@ def count_words(args):
     input_file = Path(args.input_file)
     if input_file.exists():
         if input_file.is_dir():
-            submit_task(filesDirectory=input_file.as_posix())
+            submit_task_to_driver(filesDirectory=input_file.as_posix())
         else:
             raise ValueError(f"Provided --input_file at {input_file.as_posix()} is not a directory")
     else:

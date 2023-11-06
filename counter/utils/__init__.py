@@ -56,7 +56,7 @@ def check_config(config: ConfigParser) -> ConfigParser:
     is properly constructed.
     """
 
-    main_logger.info("CHECKING CONFIG")
+    main_logger.debug("CHECKING CONFIG")
     check_manager(_config=config)
     check_driver(_config=config)
     check_workers(_config=config)

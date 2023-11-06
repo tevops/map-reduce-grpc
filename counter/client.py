@@ -1,7 +1,4 @@
 import glob
-import json
-import sys
-
 import grpc
 
 from pathlib import Path
@@ -19,8 +16,8 @@ from counter.utils.constants import (
 )
 from counter.utils import (
     worker_logger as logger,
-    local_port, config,
-    wait, main_logger,
+    local_port, wait,
+    main_logger,
 )
 
 class Worker(worker_pb2_grpc.WorkerServicer):

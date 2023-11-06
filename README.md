@@ -50,15 +50,36 @@ exchanged and everyone shuts down via ```wait_for_termination(timeouot: int)```.
 copy one of the current workers and edit. In case of port-collision you will be warned. Optionos under ```Manager``` key define the reduce and map task parameters.
 
 #### In detail:
-Entry in ```config.ini``` for ```Driver``` (i.e. server)
+###### Driver
+
+The entry in ```config.ini``` for ```Driver``` (i.e. server)
 ```ini
 [Driver]
 port = 4000
 timeout = 60
 ```
 
+To simply run the ```Driver``` use
+```bash
+    python main.py --run Driver
+```
+However, it will be just running on the port, idly. While to submit
+wordcount task to ```Driver``` :
+```bash
+    python main.py --input_file /path/to/input/file/
+```
 
-and one for ```Worker``` (i.e. client)
+Then it will start dispatching the tasks.
+For ease of use these two options can be combined and running 
+
+```bash
+    python main.py --run Driver --input_file /path/to/input/file/
+```
+in which case the ```Driver``` will start and immediately move to dispatching the map-reduce operation for the files - of course if and only if a, if a ```Worker``` asks for it.. 
+
+###### WORKER
+
+A sample entry for ```Worker``` (i.e. client) in the ```config.ini``` file:
 ```ini
 [Worker]
 port = 4001
@@ -70,43 +91,26 @@ Starting a client is simply by:
 ```bash
     python main.py --run Worker1
 ```
-... or any other ```Worker[#]``` defined in config.ini
 
-
-Similarly for the ```Driver```  
+... or any other ```Worker[#]``` defined in ```config.ini```. 'Like driver like worker' - this command will simply up a ```Worker``` unless one runs it with ```--engage``` flag. i .e:
 ```bash
-    python main.py --run Driver
+    python main.py --run Worker1 --engage
 ```
 
-Submitting wordcount task to ```Driver``` :
-```bash
-    python main.py --input_file input_files/
-```
-and as per ```config.ini``` N map and M reduce operations will be performed.
+In which case the ```Worker1``` will be started and the ```Worker.askForTask()``` method invoked - which will attempt to apply ```Driver.requestTask()``` - the task dispatching method. The latter will hand either a ```map``` or ```reduce``` task piece, whichever is not completed, until runs out of tasks. In this case the ```Worker``` is notified with ```status(300)```. Then everyone shuts down.
+As per ```config.ini``` N map and M reduce operations will be performed.
+
 ```ini
 [Manager] # while values are editable, keys are sacred
 noOfReducers = 2 # ~ M
 noOfMappers = 2 # ~ N
 
 ```
-Engaging a worker to ask for a concrete task:
-
+Pushing a **running** worker to ask for a concrete task:
 ```bash
-    python main.py --engage Worker1
+    python main.py --engage_worker Worker#num
 ```
-This feature was implemented to comply with 
->"
->You should be able to start workers and drivers in any order; workers
->should wait for the driver to start, then **ask the driver** for concrete
->tasks , one at a time, until all work is done.
->"
-
-Alternatively I could have implemented the requesting of tasks upon
-initialization of Worker, e.g. at 
-``` python 
-def start_worker(*_, **_):...
-```
-of  ```counter/worker.py``` script.
+This is in case previously the ```Worker``` was started **without** ```--engage``` flag. With ```--engage``` flag the ```Worker``` starts to ask for tasks from ```Driver``` right upon startup. **If** there is no ```Driver``` running a ```Worker``` re-attempts every 5 seconds. Once a ```Driver``` is up and has a task to hand-over - a ```Worker``` will get a task.
 
 <br>
 
@@ -114,5 +118,6 @@ of  ```counter/worker.py``` script.
 > Logging level.
 Controlling logging level is done via ```--llevel:[LEVEL]``` type argument. e.g. to set the worker_logger's level at ```DEBUG``` run like this.
 ```bash
-    python main.py --run Worker1 --llevel:DEBUG
+    python main.py --run Worker1 --engage --llevel:DEBUG
 ```
+

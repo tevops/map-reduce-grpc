@@ -1,7 +1,7 @@
 import sys
 import grpc
 
-from counter.utils import config, wait
+from counter.utils import config
 from counter.grpc_files import (
     worker_pb2_grpc,
     worker_pb2,

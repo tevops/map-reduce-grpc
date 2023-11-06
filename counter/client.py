@@ -62,9 +62,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                             )
                         )
                     except Exception as e:
-                        print(">"*30)
-                        print(task)
-                        print("<"*30)
+                        logger.debug(task)
                         logger.exception(e)
                 else:
                     logger.info("NO MORE TASKS TO COMPLETE")

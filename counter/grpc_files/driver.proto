@@ -26,9 +26,12 @@ message task {
 }
 
 message taskMetadata {
-    string taskData = 1;
-    string taskType = 2;
-    string taskID = 3;
+    int32 mapID = 1;
+    string taskID = 2;
+    string taskType = 3;
+    string reduceID = 4;
+    string inputFile = 5;
+    int32 noOfReducers = 6;
 }
 
 message taskStatus {

@@ -3,7 +3,10 @@ from argparse import ArgumentParser
 
 from counter.server import start_driver
 from counter.client import start_worker
-from counter.manager import submit_task_to_driver
+from counter.manager import (
+    submit_task_to_driver,
+    engage_worker,
+)
 from counter.utils import (
     empty_folders,
     main_logger,
@@ -22,8 +25,13 @@ def parse_args():
 
 
     parser.add_argument(
-        '--run', '-r', default="Nothing",
+        '--run', '-r',
         help="A key as per config.ini (e.g. Driver, Worker1)"
+    )
+
+    parser.add_argument(
+        '--engage', '-e', default="Worker1",
+        help="A Worker key as per config.ini (e.g. Worker1)"
     )
 
     parser.add_argument(
@@ -54,6 +62,12 @@ def start_server(args, config):
     else:
         pass
 
+def engage(args):
+    main_logger.debug(f"ENGAGING WORKER {args.engage}")
+    if args.engage in config.workers:
+        engage_worker(worker=args.engage)
+    else:
+        main_logger.critical(f"NO WORKER {args.engage} DEFINED IN {config.path}")
 def count_words(args):
     empty_folders()
     main_logger.debug("COUNTING WORDS")
@@ -74,8 +88,11 @@ def cli(args):
             config=config,
         )
 
-    if args.input_file:
+    elif args.input_file:
         count_words(args=args)
+
+    elif args.engage:
+        engage(args=args)
 
 if __name__ == '__main__':
     cli(parse_args())

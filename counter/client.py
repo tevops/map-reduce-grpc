@@ -24,7 +24,7 @@ from counter.utils import (
 class Worker(worker_pb2_grpc.WorkerServicer):
     logger.debug('--init--')
 
-    def askForTask(self, request, context=None):
+    def askForTask(self, request, context):
         logger.info(f"CONNECTING TO DRIVER ON: {request.port}")
         channel = grpc.insecure_channel(
             local_port(port=request.port)
@@ -38,9 +38,20 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                 task = driver.requestTask(
                     driver_pb2.task(count=1)
                 )
+
                 if task.taskType in [MAP, REDUCE]:
+                    """
+                        string inputFile = 1;
+                        int32 noOfReducers = 2;
+                        int32 mapID = 3;
+                        string reduceID = 4;
+                        string taskID = 5;
+                    """
                     getattr(self, task.taskType).__call__(
-                        **json.loads(task.taskData)
+                        map_id = task.mapID,
+                        reduce_id=task.reduceID,
+                        input_file=task.inputFile,
+                        no_of_reduces = task.noOfReducers,
                     )
 
                     driver.reportTask(
@@ -57,7 +68,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                 wait(5)
         return worker_pb2.status(code=200)
 
-    def map(self, input_file: str, no_of_reducers: int, map_id: int) -> None:
+    def map(self, input_file: str, no_of_reducers: int, map_id: int, **_) -> None:
         logger.debug("STARTING MAP PROCESS")
         words = self.read_input_file(input_file=input_file)
         intermediate_files = self.split_to_intermediate(
@@ -73,7 +84,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
         logger.debug("MAP PROCESS FINISHED")
 
 
-    def reduce(self, reduce_id: str) -> None:
+    def reduce(self, reduce_id: str, **_) -> None:
         logger.debug("STARTING REDUCE PROCESS")
 
         intermediate_files = self.collect_intermediate_files(reduce_id=reduce_id)
@@ -157,28 +168,15 @@ def start_worker(port, timeout):
     main_logger.info(f"STARTING WORKER ON {port}")
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=1))
     worker_pb2_grpc.add_WorkerServicer_to_server(Worker(), server)
+
+
+    server.add_insecure_port(local_port(port))
     server.start()
-
+    server.wait_for_termination(timeout=int(timeout))
     try:
-        channel = grpc.insecure_channel(
-            local_port(port=port)
-        )
-
-        stub = worker_pb2_grpc.WorkerStub(channel)
         while True:
-            try:
-                logger.debug(f"ATTEMPTING askForTask({config.driver_port})")
-                result = stub.askForTask(
-                    worker_pb2.driverPort(
-                        port=int(config.driver_port),
-                    )
-                )
-                server.wait_for_termination(timeout=int(timeout))
-
-            except Exception as e:
-                logger.critical(e)
-                wait(1)
-
+            wait()
+            logger.debug(f"RUNNING ON PORT {port}")
 
     except KeyboardInterrupt:
         server.stop(0)

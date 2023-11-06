@@ -16,8 +16,8 @@ class WorkerStub(object):
         """
         self.askForTask = channel.unary_unary(
                 '/workerPackage.Worker/askForTask',
-                request_serializer=counter_dot_grpc__files_dot_worker__pb2.driverPort.SerializeToString,
-                response_deserializer=counter_dot_grpc__files_dot_worker__pb2.empty.FromString,
+                request_serializer=counter_dot_grpc__files_dot_worker__pb2.requestFrom.SerializeToString,
+                response_deserializer=counter_dot_grpc__files_dot_worker__pb2.status.FromString,
                 )
 
 
@@ -35,8 +35,8 @@ def add_WorkerServicer_to_server(servicer, server):
     rpc_method_handlers = {
             'askForTask': grpc.unary_unary_rpc_method_handler(
                     servicer.askForTask,
-                    request_deserializer=counter_dot_grpc__files_dot_worker__pb2.driverPort.FromString,
-                    response_serializer=counter_dot_grpc__files_dot_worker__pb2.empty.SerializeToString,
+                    request_deserializer=counter_dot_grpc__files_dot_worker__pb2.requestFrom.FromString,
+                    response_serializer=counter_dot_grpc__files_dot_worker__pb2.status.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -60,7 +60,7 @@ class Worker(object):
             timeout=None,
             metadata=None):
         return grpc.experimental.unary_unary(request, target, '/workerPackage.Worker/askForTask',
-            counter_dot_grpc__files_dot_worker__pb2.driverPort.SerializeToString,
-            counter_dot_grpc__files_dot_worker__pb2.empty.FromString,
+            counter_dot_grpc__files_dot_worker__pb2.requestFrom.SerializeToString,
+            counter_dot_grpc__files_dot_worker__pb2.status.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)

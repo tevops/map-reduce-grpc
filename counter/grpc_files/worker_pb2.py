@@ -13,7 +13,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x63ounter/grpc_files/worker.proto\x12\rworkerPackage\"\x07\n\x05\x65mpty\"\x1a\n\ndriverPort\x12\x0c\n\x04port\x18\x01 \x01(\x05\"\x16\n\x06status\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\x32G\n\x06Worker\x12=\n\naskForTask\x12\x19.workerPackage.driverPort\x1a\x14.workerPackage.emptyb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x63ounter/grpc_files/worker.proto\x12\rworkerPackage\"\x07\n\x05\x65mpty\"\x1b\n\x0brequestFrom\x12\x0c\n\x04port\x18\x01 \x01(\x05\"\x16\n\x06status\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\x32I\n\x06Worker\x12?\n\naskForTask\x12\x1a.workerPackage.requestFrom\x1a\x15.workerPackage.statusb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -22,10 +22,10 @@ if _descriptor._USE_C_DESCRIPTORS == False:
   DESCRIPTOR._options = None
   _globals['_EMPTY']._serialized_start=50
   _globals['_EMPTY']._serialized_end=57
-  _globals['_DRIVERPORT']._serialized_start=59
-  _globals['_DRIVERPORT']._serialized_end=85
-  _globals['_STATUS']._serialized_start=87
-  _globals['_STATUS']._serialized_end=109
-  _globals['_WORKER']._serialized_start=111
-  _globals['_WORKER']._serialized_end=182
+  _globals['_REQUESTFROM']._serialized_start=59
+  _globals['_REQUESTFROM']._serialized_end=86
+  _globals['_STATUS']._serialized_start=88
+  _globals['_STATUS']._serialized_end=110
+  _globals['_WORKER']._serialized_start=112
+  _globals['_WORKER']._serialized_end=185
 # @@protoc_insertion_point(module_scope)

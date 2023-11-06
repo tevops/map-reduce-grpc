@@ -75,7 +75,8 @@ def parse_configs(ini_file: str):
 class Config:
 
     def __init__(self, ini_path: str):
-        self._config = dict(parse_configs(ini_file=ini_path))
+        self.path = ini_path
+        self._config = dict(parse_configs(ini_file=self.path))
         self.manager = self._config[constants.MANAGER]
         self.driver = self._config[constants.DRIVER]
         self.workers = {

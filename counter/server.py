@@ -1,5 +1,4 @@
 import glob
-import json
 import uuid
 import grpc
 
@@ -94,30 +93,33 @@ class Driver(driver_pb2_grpc.DriverServicer):
     @staticmethod
     def define_map_task(input_file: str, no_of_reducers: int, map_id: int) -> Tuple:
         task_id = uuid.uuid4()
+        """
+                        string inputFile = 1;
+                        int32 noOfReducers = 2;
+                        int32 mapID = 3;
+                        string reduceID = 4;
+                        string taskID = 5;
+                        strin taskType = 6;
+
+        """
+
         return driver_pb2.taskMetadata(
                 taskType=MAP,
+                mapID = map_id,
                 taskID=task_id,
-                taskData=str(
-                    json.dumps(
-                                    dict(
-                                    map_id=map_id,
-                                    input_file=input_file,
-                                    no_of_reducers=no_of_reducers,
-
-                                    )
-                                )
-                            )
-                        ), task_id
+                reduceID = "-",
+                inputFile=input_file,
+                noOfReducers=no_of_reducers), task_id
 
     @staticmethod
-    def define_reduce_task(reduce_id: int):
-        return driver_pb2.taskMetadata(
-                taskType=REDUCE,
-                taskID=uuid.uuid4(),
-                taskData=str(
-                    json.dumps(dict(reduce_id=reduce_id))
-                            )
-                        )
+    def define_reduce_task(reduce_id: int) -> Tuple:
+        task_id = uuid.uuid4()
+        return driver_pb2.taskMetadata(taskType=REDUCE,
+                                        taskID=task_id,
+                                        reduceID=reduce_id,
+                                       mapID="-",
+                                       inputFile="-",
+                                        noOfReducers="-"), task_id
 
     def all_tasks_finished(self):
         assert all(
@@ -161,7 +163,6 @@ class Driver(driver_pb2_grpc.DriverServicer):
 def start_driver(port: str, timeout: str):
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     driver_pb2_grpc.add_DriverServicer_to_server(Driver(), server)
-
     server.add_insecure_port(local_port(port))
     try:
         server.start()

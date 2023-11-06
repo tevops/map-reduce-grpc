@@ -8,12 +8,12 @@ from counter.grpc_files import (
     driver_pb2,
 )
 from counter.grpc_files import driver_pb2_grpc
+from counter.utils.constants import OUTPUT
 from counter.utils import (
     init_folders,
     main_logger,
     local_port,
 )
-from counter.utils.constants import OUTPUT
 
 
 def submit_task_to_driver(filesDirectory: str):

@@ -57,7 +57,7 @@ def come_back_later():
 class Driver(driver_pb2_grpc.DriverServicer):
     """
         A server class - dispatches tasks to workers
-        upon request (via requestTask() invocation.
+        upon request (via requestTask() invocation).
 
     """
     def __init__(self):
@@ -112,7 +112,7 @@ class Driver(driver_pb2_grpc.DriverServicer):
         provided via this method. From here the Driver
         stores metadata on raw files, number of reduce
         operations (M) and map operations (N) to dispatch
-        to running Workers opon request.
+        to running Workers upon request.
 
         """
 
@@ -263,16 +263,20 @@ class Driver(driver_pb2_grpc.DriverServicer):
         The task id - generated in Driver - is stored to keep track
         of tasks. (#TODO task id might be a bit unnecessary)
         """
+
         logger.info(f"taskID: {request.taskID} RECEIVED")
         self.recevied_tasks.append(request.taskID)
+
         logger.debug(
             f"IN TOTAL RECEIVED: "
             f"{len(self.recevied_tasks)} TASKS"
             f" AND SENT {len(self.sent_tasks)}"
             )
+
         if self.all_tasks_finished:
             logger.debug("--- ALL TASKS FINISHED --- ")
             return driver_pb2.status(code=300)
+
         else:
             logger.debug("--- THERE ARE PENDING TASKS --- ")
             logger.debug(
@@ -298,6 +302,7 @@ def start_driver(port: str, timeout: str, input_file: str = None):
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     driver_pb2_grpc.add_DriverServicer_to_server(Driver(), server)
     server.add_insecure_port(local_port(port))
+
     try:
         server.start()
         if input_file:

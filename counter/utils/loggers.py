@@ -1,9 +1,10 @@
 import json
 import logging
+
+from sys import argv
 from logging import config
 from counter.utils.constants import LOGGER
 
-from sys import argv
 
 def load_logging_config():
     with open(LOGGER.as_posix(), "r") as path:

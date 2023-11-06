@@ -1,10 +1,9 @@
 import sys
 
-from functools import partial
-from concurrent.futures import ThreadPoolExecutor
-
 from pathlib import Path
+from functools import partial
 from argparse import ArgumentParser
+from concurrent.futures import ThreadPoolExecutor
 
 from counter.server import start_driver
 from counter.client import start_worker
@@ -15,7 +14,8 @@ from counter.manager import (
 from counter.utils import (
     main_logger,
     constants,
-    config, Config,
+    Config,
+    config,
 )
 
 import subprocess
@@ -82,6 +82,7 @@ def run_all_workers_and_engage():
 
 
 def engage_running_worker(args):
+    """ Pushes a running Worker to ask for task from Driver. """
     main_logger.debug(f"ENGAGING WORKER {args.engage_worker}")
     if args.engage_worker in config.workers:
         worker_config = config.workers[args.engage_worker]

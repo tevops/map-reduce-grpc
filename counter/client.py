@@ -38,7 +38,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                 task = driver.requestTask(
                     driver_pb2.task(count=1)
                 )
-
+                logger.debug("TASK", task)
                 if task.taskType in [MAP, REDUCE]:
                     """
                         string inputFile = 1;
@@ -47,18 +47,25 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                         string reduceID = 4;
                         string taskID = 5;
                     """
-                    getattr(self, task.taskType).__call__(
-                        map_id = task.mapID,
-                        reduce_id=task.reduceID,
-                        input_file=task.inputFile,
-                        no_of_reduces = task.noOfReducers,
-                    )
-
-                    driver.reportTask(
-                        driver_pb2.taskStatus(
-                            taskID=request.taskID,
+                    try:
+                        logger.debug(task.taskType)
+                        getattr(self, task.taskType).__call__(
+                            mapID = task.mapID,
+                            reduceID=task.reduceID,
+                            inputFile=task.inputFile,
+                            noOfReducers = task.noOfReducers,
                         )
-                    )
+                        logger.debug(task.taskType)
+                        driver.reportTask(
+                            driver_pb2.taskStatus(
+                                taskID=request.taskID,
+                            )
+                        )
+                    except Exception as e:
+                        print(">"*30)
+                        print(task)
+                        print("<"*30)
+                        logger.exception(e)
                 else:
                     logger.info("NO MORE TASKS TO COMPLETE")
                     tasks_complete = True
@@ -68,28 +75,28 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                 wait(5)
         return worker_pb2.status(code=200)
 
-    def map(self, input_file: str, no_of_reducers: int, map_id: int, **_) -> None:
+    def map(self, inputFile: str, noOfReducers: int, mapID: int, **_) -> None:
         logger.debug("STARTING MAP PROCESS")
-        words = self.read_input_file(input_file=input_file)
+        words = self.read_input_file(input_file=inputFile)
         intermediate_files = self.split_to_intermediate(
-            no_of_reducers=no_of_reducers,
+            no_of_reducers=noOfReducers,
             words=words,
         )
         for bucket_id, intermediate_file in enumerate(intermediate_files):
             self.write_map_results(
-                        map_id=map_id,
+                        map_id=mapID,
                         bucket_id=bucket_id,
                         results=intermediate_file,
                     )
         logger.debug("MAP PROCESS FINISHED")
 
 
-    def reduce(self, reduce_id: str, **_) -> None:
+    def reduce(self, reduceID: str, **_) -> None:
         logger.debug("STARTING REDUCE PROCESS")
 
-        intermediate_files = self.collect_intermediate_files(reduce_id=reduce_id)
+        intermediate_files = self.collect_intermediate_files(reduce_id=reduceID)
         final_results = self.apply_counting(intermediate_files=intermediate_files)
-        self.write_reduce_results(reduce_id=reduce_id, results=final_results)
+        self.write_reduce_results(reduce_id=reduceID, results=final_results)
 
         logger.debug("REDUCE PROCESS FINISHED")
 

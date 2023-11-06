@@ -23,13 +23,14 @@ from counter.utils.constants import (
 
 
 def empty_task():
-    return driver_pb2.taskMetadata(
-        {
-            "taskType": "None",
-            "taskData": "None",
-            "taskID": "0",
-        }
-    )
+    return driver_pb2.taskMetadatataskMetadata(
+                mapID = 0,
+                taskID = "00000000000x",
+                taskType= "EMPTY-TASK",
+                reduceID = 1,
+                inputFile= "-",
+                noOfReducers= 0,
+        )
 
 class Driver(driver_pb2_grpc.DriverServicer):
 
@@ -75,7 +76,6 @@ class Driver(driver_pb2_grpc.DriverServicer):
         self.noOfReducers = request.noOfReducers
 
 
-        logger.info(f"WAITING FOR WORKERS TO ASK FOR TASKS WITH")
         self.pending_map_ids = [idx for idx in reversed(range(self.noOfMappers))]
         self.pending_reduce_ids = [idx for idx in reversed(range(self.noOfReducers))]
         self.pending_raw_files = glob.glob(f"{request.filesDirectory}/*.txt")
@@ -88,41 +88,56 @@ class Driver(driver_pb2_grpc.DriverServicer):
                 ]
             )
         )
+        logger.info(f"WAITING FOR WORKERS TO ASK FOR TASKS")
+        logger.debug(f"PENDING mapIDs {self.pending_map_ids}")
+        logger.debug(f"PENDING reduceIDs {self.pending_reduce_ids}")
+
         return driver_pb2.status(code=200)
 
     @staticmethod
     def define_map_task(input_file: str, no_of_reducers: int, map_id: int) -> Tuple:
         task_id = uuid.uuid4()
         """
-                        string inputFile = 1;
-                        int32 noOfReducers = 2;
-                        int32 mapID = 3;
-                        string reduceID = 4;
-                        string taskID = 5;
-                        strin taskType = 6;
-
+            int32 mapID = 1;
+            string taskID = 2;
+            string taskType = 3;
+            int32 reduceID = 4;
+            string inputFile = 5;
+            int32 noOfReducers = 6;
         """
 
         return driver_pb2.taskMetadata(
-                taskType=MAP,
-                mapID = map_id,
-                taskID=task_id,
-                reduceID = "-",
-                inputFile=input_file,
-                noOfReducers=no_of_reducers), task_id
+                mapID = int(map_id),
+                taskID = str(task_id),
+                taskType= str(MAP),
+                reduceID = 1,
+                inputFile= str(input_file),
+                noOfReducers= int(no_of_reducers),
+        ), task_id
 
     @staticmethod
     def define_reduce_task(reduce_id: int) -> Tuple:
         task_id = uuid.uuid4()
-        return driver_pb2.taskMetadata(taskType=REDUCE,
-                                        taskID=task_id,
-                                        reduceID=reduce_id,
-                                       mapID="-",
-                                       inputFile="-",
-                                        noOfReducers="-"), task_id
+        """
+            int32 mapID = 1;
+            string taskID = 2;
+            string taskType = 3;
+            int32 reduceID = 4;
+            string inputFile = 5;
+            int32 noOfReducers = 6;
+        """
+
+        return driver_pb2.taskMetadata(
+            mapID=0,
+            taskID=str(task_id),
+            taskType=str(REDUCE),
+            reduceID=int(reduce_id),
+            inputFile="-",
+            noOfReducers=0
+        ), task_id
 
     def all_tasks_finished(self):
-        assert all(
+        return all(
             [
                 self.map_tasks_finished(),
                 self.reduce_tasks_finished(),
@@ -133,6 +148,7 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
     def requestTask(self, request, context):
         try:
+            logger.debug(f"PENDING mapIDs {self.pending_map_ids}")
             task, idx = self.define_map_task(
                 input_file=self.pending_raw_files.pop(),
                 map_id=self.pending_map_ids.pop(),
@@ -142,7 +158,9 @@ class Driver(driver_pb2_grpc.DriverServicer):
             return task
 
         except IndexError:
+            logger.debug("ALL MAP TASKS FINISHED")
             try:
+                logger.debug(f"PENDING reduceIDs {self.pending_reduce_ids}")
                 task, idx = self.define_reduce_task(
                     reduce_id=self.pending_reduce_ids.pop()
                 )
@@ -150,14 +168,19 @@ class Driver(driver_pb2_grpc.DriverServicer):
                 return task
 
             except IndexError:
+                logger.debug("ALL REDUCE TASKS FINISHED")
                 if self.all_tasks_finished():
-                    return empty_task()
+                    task = empty_task()
+                    logger.info("ALL TASKS FINISHED")
+                    logger.debug("TASK", task)
+                    return task
                 else:
                     wait()
 
     def reportTask(self, request, context):
+        logger.info(f"taskID: {request.taskID} RECEIVED")
         self.recevied_tasks.append(request.taskID)
-
+        logger.debug("IN TOTAL RECEIVED:", len(self.recevied_tasks))
 
 
 def start_driver(port: str, timeout: str):

@@ -1,7 +1,7 @@
 import sys
 import grpc
 
-from counter.utils import config
+from counter.utils import config, wait
 from counter.grpc_files import (
     worker_pb2_grpc,
     worker_pb2,
@@ -75,8 +75,9 @@ def engage_worker(port: str):
         result = stub.askForTask(
             worker_pb2.requestFrom(port=int(config.driver_port))
         )
-        if result.code == 200:
-            main_logger.info(f"WORKER STARTED ENGAGING")
-        else:
+        if result.code not in (200, 300):
             main_logger.critical(f"COULD NOT ENGAGE WORKER ON PORT {port}")
             main_logger.critical(result)
+            raise
+
+        return True

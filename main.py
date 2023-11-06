@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from argparse import ArgumentParser
 
@@ -10,7 +11,7 @@ from counter.manager import (
 from counter.utils import (
     main_logger,
     constants,
-    config,
+    config, Config,
 )
 
 
@@ -36,9 +37,14 @@ def parse_args():
 
     parser.add_argument(
         '--engage', action='store_true', default=False,
-        help="A Worker key as per config.ini (e.g. Worker1)"
+        help="Whether the worker should attempt asking for tasks upon starting."
     )
 
+
+    parser.add_argument(
+        '--engage_worker', '-e',
+        help="Push a running worker per config.ini (e.g. Worker1) to ask for tasks"
+    )
 
     # PLACEHOLDERS
     parser.add_argument('--llevel:DEBUG', action="store_true")
@@ -50,25 +56,22 @@ def parse_args():
     return parser.parse_args()
 
 
-def engage(args):
-    main_logger.debug(f"ENGAGING WORKER {args.engage}")
-    if args.engage in config.workers:
-        worker_config = config.workers[args.engage]
-        engage_worker(
-            port=worker_config.get(constants.PORT)
-        )
-
+def engage_running_worker(args):
+    main_logger.debug(f"ENGAGING WORKER {args.engage_worker}")
+    if args.engage_worker in config.workers:
+        worker_config = config.workers[args.engage_worker]
+        success = engage_worker(port=worker_config.get(constants.PORT))
+        if success:
+            sys.exit(0)
     else:
         main_logger.critical(f"NO WORKER {args.engage} DEFINED IN {config.path}")
 
-def start_server(args, config):
+def start_server(args, config: Config):
     main_logger.debug("STARTING SERVER")
     if args.run == "Driver":
-
-        driver_config = config.get(constants.DRIVER)
         start_driver(
-            port=driver_config[constants.PORT],
-            timeout=driver_config[constants.TIMEOUT],
+            port=config.driver[constants.PORT],
+            timeout=config.driver[constants.TIMEOUT],
             input_file=check_input_file_arg(args.input_file) if args.input_file else None,
         )
 
@@ -81,8 +84,6 @@ def start_server(args, config):
                 timeout=worker_config[constants.TIMEOUT],
                 engage=args.engage,
             )
-
-            engage(args=args)
 
         except KeyError:
             main_logger.critical(f"DEFINE {args.start} IN config.ini FILE")
@@ -134,8 +135,8 @@ def cli(args):
     elif args.input_file:
         count_words(args=args)
 
-    elif args.engage:
-        engage(args=args)
+    elif args.engage_worker:
+        engage_running_worker(args=args)
 
 if __name__ == '__main__':
     cli(parse_args())

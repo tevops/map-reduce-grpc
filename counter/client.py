@@ -86,6 +86,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                 elif task.taskType == NOMORETASKS:
                     logger.info("NO MORE TASKS TO COMPLETE")
                     tasks_complete = True
+                    return worker_pb2.status(code=300)
 
                 else:
                     logger.info("NO TASKS YET; WILL ASK LATER")
@@ -94,7 +95,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
             except grpc.FutureTimeoutError:
                 logger.info(f"COULD NOT CONNECT TO DRIVER - TRYING IN 5 SECONDS")
                 wait(5)
-        return worker_pb2.status(code=200)
+        return worker_pb2.status(code=300)
 
     def map(self, inputFile: str, noOfReducers: int, mapID: int, **_) -> None:
         logger.debug("STARTING MAP PROCESS")
@@ -205,7 +206,10 @@ def start_worker(port, timeout, engage: bool = True):
         main_logger.info(f"WORKER RUNNING ON {port}")
 
         if engage:
-            engage_worker(port=port)
+            success = engage_worker(port=port)
+            if success:
+                server.stop(0)
+
     except KeyboardInterrupt:
         server.stop(0)
     server.wait_for_termination(timeout=int(timeout))

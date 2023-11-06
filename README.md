@@ -77,8 +77,8 @@ noOfReducers = 2
 noOfMappers = 2
 
 ```
-
 Finally applying wordcount:
+
 ```bash
     python main.py --engage Worker1
 ```
@@ -86,8 +86,7 @@ This feature was implemented to comply with
 >"
 >You should be able to start workers and drivers in any order; workers
 >should wait for the driver to start, then **ask the driver** for concrete
->tasks ,
->one at a time, until all work is done.
+>tasks , one at a time, until all work is done.
 >"
 
 Alternatively I could have implemented the requesting of tasks upon <br>

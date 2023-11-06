@@ -8,29 +8,41 @@ from typing import List, Tuple
 
 from counter.grpc_files import driver_pb2
 from counter.grpc_files import driver_pb2_grpc
+from counter.manager import submit_task_to_driver
 from counter.utils import (
     driver_logger as logger,
     local_port,
     config,
-    wait,
-
 )
 from counter.utils.constants import (
     INTERMEDIATE,
     OUTPUT, MAP,
     REDUCE, EID,
+    NOTASKSYET,
+    NOMORETASKS,
 )
 
 
-def empty_task():
+def no_more_tasks():
     return driver_pb2.taskMetadata(
                 mapID = 1000,
                 taskID = EID,
-                taskType= "EMPTY-TASK",
+                taskType=NOMORETASKS,
                 reduceID = 1,
                 inputFile= "-",
                 noOfReducers= 1000,
         )
+
+def come_back_later():
+    return driver_pb2.taskMetadata(
+                mapID = 2000,
+                taskID = EID,
+                taskType=NOTASKSYET,
+                reduceID = 2,
+                inputFile= "-",
+                noOfReducers= 2000,
+        )
+
 
 class Driver(driver_pb2_grpc.DriverServicer):
 
@@ -162,11 +174,14 @@ class Driver(driver_pb2_grpc.DriverServicer):
                 self.map_tasks_finished,
                 self.sent_equal_received,
                 self.reduce_tasks_finished,
+                len(self.sent_tasks)>1,
             ]
         )
 
     def requestTask(self, request, context):
         if not self.all_tasks_finished:
+            logger.debug("PENDING TASKS")
+
             if not self.map_tasks_finished:
                 try:
                     logger.debug(f"PENDING mapIDs {self.pending_map_ids}")
@@ -178,9 +193,12 @@ class Driver(driver_pb2_grpc.DriverServicer):
                     self.sent_tasks.append(idx)
                     return task
 
-                except Exception as e:
+                except IndexError:
                     logger.debug("PERHAPS ALL MAP TASKS FINISHED")
+
+                except Exception as e:
                     logger.exception(e)
+
 
             if not self.reduce_tasks_finished:
                 try:
@@ -191,13 +209,20 @@ class Driver(driver_pb2_grpc.DriverServicer):
                     self.sent_tasks.append(idx)
                     return task
 
-                except Exception as e:
+                except IndexError:
                     logger.debug("PERHAPS ALL REDUCE TASKS FINISHED")
+
+                except Exception as e:
                     logger.exception(e)
+
+            else:
+                logger.info(f"NO TASKS RECEIVED SO FAR - SENDING A TASK PROMISE")
+                return come_back_later()
+
         else:
-            task = empty_task()
+            task = no_more_tasks()
             logger.info("ALL TASKS FINISHED")
-            logger.debug("TASK", task)
+            logger.debug(f"TASK {task}")
             return task
 
     def reportTask(self, request, context):
@@ -223,12 +248,15 @@ class Driver(driver_pb2_grpc.DriverServicer):
             )
             return driver_pb2.status(code=200)
 
-def start_driver(port: str, timeout: str):
+def start_driver(port: str, timeout: str, input_file: str = None):
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     driver_pb2_grpc.add_DriverServicer_to_server(Driver(), server)
     server.add_insecure_port(local_port(port))
     try:
         server.start()
+        if input_file:
+            submit_task_to_driver(filesDirectory=input_file)
+
     except KeyboardInterrupt:
         server.stop(0)
     server.wait_for_termination(timeout=int(timeout))

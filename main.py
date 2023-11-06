@@ -8,7 +8,6 @@ from counter.manager import (
     engage_worker,
 )
 from counter.utils import (
-    empty_folders,
     main_logger,
     constants,
     config,
@@ -29,15 +28,17 @@ def parse_args():
         help="A key as per config.ini (e.g. Driver, Worker1)"
     )
 
-    parser.add_argument(
-        '--engage', '-e', default="Worker1",
-        help="A Worker key as per config.ini (e.g. Worker1)"
-    )
 
     parser.add_argument(
         '--input_file', '-i',
         help="Path to folder which contains *.txt files to count words from."
     )
+
+    parser.add_argument(
+        '--engage', action='store_true', default=False,
+        help="A Worker key as per config.ini (e.g. Worker1)"
+    )
+
 
     # PLACEHOLDERS
     parser.add_argument('--llevel:DEBUG', action="store_true")
@@ -48,37 +49,79 @@ def parse_args():
 
     return parser.parse_args()
 
+
+def engage(args):
+    main_logger.debug(f"ENGAGING WORKER {args.engage}")
+    if args.engage in config.workers:
+        worker_config = config.workers[args.engage]
+        engage_worker(
+            port=worker_config.get(constants.PORT)
+        )
+
+    else:
+        main_logger.critical(f"NO WORKER {args.engage} DEFINED IN {config.path}")
+
 def start_server(args, config):
     main_logger.debug("STARTING SERVER")
     if args.run == "Driver":
-        start_driver(**config.driver)
+
+        driver_config = config.get(constants.DRIVER)
+        start_driver(
+            port=driver_config[constants.PORT],
+            timeout=driver_config[constants.TIMEOUT],
+            input_file=check_input_file_arg(args.input_file) if args.input_file else None,
+        )
+
     elif args.run.startswith("Worker"):
+
         try:
             worker_config =  config.workers.get(args.run)
-            start_worker(**dict(worker_config.items()))
+            start_worker(
+                port=worker_config[constants.PORT],
+                timeout=worker_config[constants.TIMEOUT],
+                engage=args.engage,
+            )
+
+            engage(args=args)
 
         except KeyError:
             main_logger.critical(f"DEFINE {args.start} IN config.ini FILE")
     else:
         pass
 
-def engage(args):
-    main_logger.debug(f"ENGAGING WORKER {args.engage}")
-    if args.engage in config.workers:
-        engage_worker(worker=args.engage)
-    else:
-        main_logger.critical(f"NO WORKER {args.engage} DEFINED IN {config.path}")
-def count_words(args):
-    empty_folders()
-    main_logger.debug("COUNTING WORDS")
-    input_file = Path(args.input_file)
+
+def check_input_file_arg(input_file: str) -> str:
+    main_logger.debug("CHECKING INPUT FILE")
+    input_file = Path(input_file)
+
     if input_file.exists():
+
         if input_file.is_dir():
-            submit_task_to_driver(filesDirectory=input_file.as_posix())
+
+            return input_file.as_posix()
         else:
-            raise ValueError(f"Provided --input_file at {input_file.as_posix()} is not a directory")
+            raise ValueError(
+                f"Provided --input_file at "
+                f"{input_file.as_posix()} "
+                f"is not a directory")
     else:
-        raise FileNotFoundError(f"Provided input file at {input_file.as_posix()} does not exist")
+        raise FileNotFoundError(
+            f"Provided input file "
+            f"at {input_file.as_posix()} "
+            f"does not exist")
+
+
+def count_words(args):
+    main_logger.debug(
+        "COUNTING WORDS"
+    )
+
+    submit_task_to_driver(
+        filesDirectory=check_input_file_arg(
+            args.input_file
+        )
+    )
+
 def cli(args):
     constants.REFRESH_RATE = config.refresh_rate
 

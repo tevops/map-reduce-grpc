@@ -1,7 +1,7 @@
 import sys
 import grpc
 
-from counter.utils import config, constants
+from counter.utils import config
 from counter.grpc_files import (
     worker_pb2_grpc,
     worker_pb2,
@@ -53,12 +53,11 @@ def submit_task_to_driver(filesDirectory: str):
 
 
 
-def engage_worker(worker: str):
+def engage_worker(port: str):
     """
     Pushes a running Worker to ask for task.
     """
-    worker_config =config.workers[worker]
-    port = worker_config.get(constants.PORT)
+
 
     channel = grpc.insecure_channel(
         local_port(port=port)
@@ -77,7 +76,7 @@ def engage_worker(worker: str):
             worker_pb2.requestFrom(port=int(config.driver_port))
         )
         if result.code == 200:
-            main_logger.info(f"{worker} STARTED ENGAGING")
+            main_logger.info(f"WORKER STARTED ENGAGING")
         else:
-            main_logger.critical(f"COULD NOT ENGAGE {worker}")
+            main_logger.critical(f"COULD NOT ENGAGE WORKER ON PORT {port}")
             main_logger.critical(result)

@@ -12,9 +12,10 @@ from collections import Counter
 
 from counter.grpc_files import worker_pb2, worker_pb2_grpc
 from counter.grpc_files import driver_pb2, driver_pb2_grpc
+from counter.manager import engage_worker
 
 from counter.utils.constants import (
-    OUTPUT, INTERMEDIATE, MAP, REDUCE,
+    OUTPUT, INTERMEDIATE, MAP, REDUCE, NOMORETASKS,
 )
 from counter.utils import (
     worker_logger as logger,
@@ -82,12 +83,16 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                         logger.exception(e)
 
 
-                else:
+                elif task.taskType == NOMORETASKS:
                     logger.info("NO MORE TASKS TO COMPLETE")
                     tasks_complete = True
 
+                else:
+                    logger.info("NO TASKS YET; WILL ASK LATER")
+                    wait(5)
+
             except grpc.FutureTimeoutError:
-                logger.exception(f"COULD NOT CONNECT: {channel}")
+                logger.info(f"COULD NOT CONNECT TO DRIVER - TRYING IN 5 SECONDS")
                 wait(5)
         return worker_pb2.status(code=200)
 
@@ -188,7 +193,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
 
 
-def start_worker(port, timeout):
+def start_worker(port, timeout, engage: bool = True):
     main_logger.info(f"STARTING WORKER ON {port}")
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=1))
     worker_pb2_grpc.add_WorkerServicer_to_server(Worker(), server)
@@ -197,6 +202,10 @@ def start_worker(port, timeout):
     server.add_insecure_port(local_port(port))
     try:
         server.start()
+        main_logger.info(f"WORKER RUNNING ON {port}")
+
+        if engage:
+            engage_worker(port=port)
     except KeyboardInterrupt:
         server.stop(0)
     server.wait_for_termination(timeout=int(timeout))

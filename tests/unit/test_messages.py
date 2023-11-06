@@ -1,5 +1,5 @@
 from counter.grpc_files import driver_pb2
-from counter.server import empty_task
+from counter.server import no_more_tasks
 from counter.utils import main_logger
 
 
@@ -56,7 +56,7 @@ def test_empty_task():
     """
 
     try:
-        request = empty_task()
+        request = no_more_tasks()
         print(request)
     except Exception as e:
         main_logger.critical(e)

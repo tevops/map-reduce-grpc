@@ -126,6 +126,7 @@ def local_port(port) -> str:
     return f"127.0.0.1:{port}"
 
 def init_folders():
+    empty_folders()
     for folder in [
         constants.INTERMEDIATE,
         constants.OUTPUT,
@@ -133,11 +134,14 @@ def init_folders():
         folder.mkdir(exist_ok=True)
 
 def empty_folders():
+    main_logger.debug("EMPTYING FOLDERS:")
     for folder in [
         constants.INTERMEDIATE,
         constants.OUTPUT,
     ]:
-        shutil.rmtree(folder)
+        if folder.exists():
+            main_logger.debug(f"\t\t{folder.name}:")
+            shutil.rmtree(folder)
 
 def wait(seconds: int = constants.REFRESH_RATE):
     logging.debug(f"WAITING {seconds} SECONDS")

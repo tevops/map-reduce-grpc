@@ -50,13 +50,15 @@ exchanged and everyone shuts down via ```wait_for_termination(timeouot: int)```.
 copy one of the current workers and edit. In case of port-collision you will be warned. Optionos under ```Manager``` key define the reduce and map task parameters.
 
 #### In detail:
-A sample entry in ```config.ini``` for ```Driver```:
+Entry in ```config.ini``` for ```Driver``` (i.e. server)
 ```ini
 [Driver]
 port = 4000
 timeout = 60
 ```
-and one for ```Worker```
+
+
+and one for ```Worker``` (i.e. client)
 ```ini
 [Worker]
 port = 4001
@@ -68,7 +70,7 @@ Starting a client is simply by:
 ```bash
     python main.py --run Worker1
 ```
-... or any ```Worker``` defined in config.ini
+... or any other ```Worker[#]``` defined in config.ini
 
 
 Similarly for the ```Driver```  
@@ -76,18 +78,18 @@ Similarly for the ```Driver```
     python main.py --run Driver
 ```
 
-Submitting wordcount:
+Submitting wordcount task to ```Driver``` :
 ```bash
     python main.py --input_file input_files/
 ```
-and as per config.ini N map and M reduce operations will be performed.
+and as per ```config.ini``` N map and M reduce operations will be performed.
 ```ini
 [Manager] # while values are editable, keys are sacred
-noOfReducers = 2
-noOfMappers = 2
+noOfReducers = 2 # ~ M
+noOfMappers = 2 # ~ N
 
 ```
-Finally applying wordcount:
+Engaging a worker to ask for a concrete task:
 
 ```bash
     python main.py --engage Worker1

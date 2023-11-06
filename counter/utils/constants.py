@@ -34,3 +34,5 @@ REDUCE = "reduce"
 # OTHER
 refresh_rate = "refresh_rate"
 EID = "00000000000x" # emepty task ID
+NOMORETASKS = "NO-MORE-TASKS"
+NOTASKSYET = "COME-AGAIN"

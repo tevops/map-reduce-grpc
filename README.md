@@ -47,21 +47,31 @@ exchanged and everyone shuts down via ```wait_for_termination(timeouot: int)```.
 ```
 
 ```config.ini``` file has timeout and port values for  ```Driver``` and ```Worker``` classes set. To add a worker 
-copy one of the current workers and edit. Optionos under ```Manager``` key define the reduce and map tasks.
+copy one of the current workers and edit. In case of port-collision you will be warned. Optionos under ```Manager``` key define the reduce and map task parameters.
 
-A sample entry in ```config.ini```:
+#### In detail:
+A sample entry in ```config.ini``` for ```Driver```:
 ```ini
 [Driver]
 port = 4000
 timeout = 60
 ```
+and one for ```Worker```
+```ini
+[Worker]
+port = 4001
+timeout = 60
+```
 
-Starting a server is simply:
+
+Starting a client is simply by:
 ```bash
     python main.py --run Worker1
 ```
-* (or any Worker defined in config.ini)
-or
+... or any ```Worker``` defined in config.ini
+
+
+Similarly for the ```Driver```  
 ```bash
     python main.py --run Driver
 ```
@@ -89,12 +99,12 @@ This feature was implemented to comply with
 >tasks , one at a time, until all work is done.
 >"
 
-Alternatively I could have implemented the requesting of tasks upon <br>
-initialization of Worker. (e.g. at 
+Alternatively I could have implemented the requesting of tasks upon
+initialization of Worker, e.g. at 
 ``` python 
 def start_worker(*_, **_):...
 ```
-of  ```counter/worker.py``` script.)
+of  ```counter/worker.py``` script.
 
 <br>
 

@@ -2,10 +2,10 @@
 """Client and server classes corresponding to protobuf-defined services."""
 import grpc
 
-from counter.server import driver_pb2 as counter_dot_server_dot_driver__pb2
+from counter.grpc_files import worker_pb2 as counter_dot_grpc__files_dot_worker__pb2
 
 
-class DriverStub(object):
+class WorkerStub(object):
     """Missing associated documentation comment in .proto file."""
 
     def __init__(self, channel):
@@ -14,42 +14,42 @@ class DriverStub(object):
         Args:
             channel: A grpc.Channel.
         """
-        self.startDriver = channel.unary_unary(
-                '/driverPackage.Driver/startDriver',
-                request_serializer=counter_dot_server_dot_driver__pb2.processData.SerializeToString,
-                response_deserializer=counter_dot_server_dot_driver__pb2.status.FromString,
+        self.askForTask = channel.unary_unary(
+                '/workerPackage.Worker/askForTask',
+                request_serializer=counter_dot_grpc__files_dot_worker__pb2.requestFrom.SerializeToString,
+                response_deserializer=counter_dot_grpc__files_dot_worker__pb2.status.FromString,
                 )
 
 
-class DriverServicer(object):
+class WorkerServicer(object):
     """Missing associated documentation comment in .proto file."""
 
-    def startDriver(self, request, context):
+    def askForTask(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
 
-def add_DriverServicer_to_server(servicer, server):
+def add_WorkerServicer_to_server(servicer, server):
     rpc_method_handlers = {
-            'startDriver': grpc.unary_unary_rpc_method_handler(
-                    servicer.startDriver,
-                    request_deserializer=counter_dot_server_dot_driver__pb2.processData.FromString,
-                    response_serializer=counter_dot_server_dot_driver__pb2.status.SerializeToString,
+            'askForTask': grpc.unary_unary_rpc_method_handler(
+                    servicer.askForTask,
+                    request_deserializer=counter_dot_grpc__files_dot_worker__pb2.requestFrom.FromString,
+                    response_serializer=counter_dot_grpc__files_dot_worker__pb2.status.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-            'driverPackage.Driver', rpc_method_handlers)
+            'workerPackage.Worker', rpc_method_handlers)
     server.add_generic_rpc_handlers((generic_handler,))
 
 
  # This class is part of an EXPERIMENTAL API.
-class Driver(object):
+class Worker(object):
     """Missing associated documentation comment in .proto file."""
 
     @staticmethod
-    def startDriver(request,
+    def askForTask(request,
             target,
             options=(),
             channel_credentials=None,
@@ -59,8 +59,8 @@ class Driver(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/driverPackage.Driver/startDriver',
-            counter_dot_server_dot_driver__pb2.processData.SerializeToString,
-            counter_dot_server_dot_driver__pb2.status.FromString,
+        return grpc.experimental.unary_unary(request, target, '/workerPackage.Worker/askForTask',
+            counter_dot_grpc__files_dot_worker__pb2.requestFrom.SerializeToString,
+            counter_dot_grpc__files_dot_worker__pb2.status.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)

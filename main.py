@@ -1,14 +1,17 @@
 from pathlib import Path
-from copy import deepcopy
 from argparse import ArgumentParser
 
-from counter.driver import start_driver
-from counter.worker import start_worker
-from counter.manager import submit_task
+from counter.server import start_driver
+from counter.client import start_worker
+from counter.manager import (
+    submit_task_to_driver,
+    engage_worker,
+)
 from counter.utils import (
-    get_workerPorts,
-    parse_configs,
-    main_logger, constants,
+    empty_folders,
+    main_logger,
+    constants,
+    config,
 )
 
 
@@ -22,8 +25,13 @@ def parse_args():
 
 
     parser.add_argument(
-        '--run', '-r', default="Nothing",
+        '--run', '-r',
         help="A key as per config.ini (e.g. Driver, Worker1)"
+    )
+
+    parser.add_argument(
+        '--engage', '-e', default="Worker1",
+        help="A Worker key as per config.ini (e.g. Worker1)"
     )
 
     parser.add_argument(
@@ -43,43 +51,48 @@ def parse_args():
 def start_server(args, config):
     main_logger.debug("STARTING SERVER")
     if args.run == "Driver":
-        start_driver(**dict(config['Driver'].items()))
+        start_driver(**config.driver)
     elif args.run.startswith("Worker"):
         try:
-            start_worker(**dict(config[args.run].items()))
+            worker_config =  config.workers.get(args.run)
+            start_worker(**dict(worker_config.items()))
+
         except KeyError:
             main_logger.critical(f"DEFINE {args.start} IN config.ini FILE")
     else:
         pass
 
-def count_words(args, config):
+def engage(args):
+    main_logger.debug(f"ENGAGING WORKER {args.engage}")
+    if args.engage in config.workers:
+        engage_worker(worker=args.engage)
+    else:
+        main_logger.critical(f"NO WORKER {args.engage} DEFINED IN {config.path}")
+def count_words(args):
+    empty_folders()
     main_logger.debug("COUNTING WORDS")
     input_file = Path(args.input_file)
     if input_file.exists():
         if input_file.is_dir():
-            params = deepcopy(dict(config["Manager"]))
-
-            params.update(
-                {
-                    "filesDirectory": args.input_file,
-                    "port": int(config['Driver'].get("port")),
-                    "workerPorts": get_workerPorts(config=config),
-                }
-            )
-            submit_task(**params)
+            submit_task_to_driver(filesDirectory=input_file.as_posix())
         else:
             raise ValueError(f"Provided --input_file at {input_file.as_posix()} is not a directory")
     else:
         raise FileNotFoundError(f"Provided input file at {input_file.as_posix()} does not exist")
 def cli(args):
-    config = parse_configs()
-    constants.REFRESH_RATE = config["General"].get("refresh_rate")
+    constants.REFRESH_RATE = config.refresh_rate
 
     if args.run:
-        start_server(args=args, config=config)
+        start_server(
+            args=args,
+            config=config,
+        )
 
-    if args.input_file:
-        count_words(args=args, config=config)
+    elif args.input_file:
+        count_words(args=args)
+
+    elif args.engage:
+        engage(args=args)
 
 if __name__ == '__main__':
     cli(parse_args())

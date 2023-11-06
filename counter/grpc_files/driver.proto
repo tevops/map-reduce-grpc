@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package driverPackage;
+
+service Driver {
+    rpc startDriver(processData) returns (status);
+    rpc requestTask(task) returns (taskMetadata);
+    rpc reportTask(taskStatus) returns (empty);
+}
+
+message empty {}
+
+
+message processData {
+    string filesDirectory = 1;
+    int32 noOfReducers = 2;
+    int32 noOfMappers = 3;
+}
+
+message status {
+    int32 code = 1;
+}
+
+message task {
+    int32 count = 1;
+}
+
+message taskMetadata {
+    int32 mapID = 1;
+    string taskID = 2;
+    string taskType = 3;
+    int32 reduceID = 4;
+    string inputFile = 5;
+    int32 noOfReducers = 6;
+}
+
+message taskStatus {
+    string taskID = 1;
+}

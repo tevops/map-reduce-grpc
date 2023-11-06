@@ -1,0 +1,187 @@
+import glob
+import json
+
+import grpc
+
+from pathlib import Path
+from typing import List, Dict
+
+from concurrent import futures
+from collections import Counter
+
+from counter.grpc_files import worker_pb2, worker_pb2_grpc
+from counter.grpc_files import driver_pb2, driver_pb2_grpc
+
+from counter.utils.constants import (
+    OUTPUT, INTERMEDIATE, MAP, REDUCE,
+)
+from counter.utils import (
+    worker_logger as logger,
+    local_port, config,
+    wait, main_logger,
+)
+
+class Worker(worker_pb2_grpc.WorkerServicer):
+    logger.debug('--init--')
+
+    def askForTask(self, request, context):
+        logger.info(f"CONNECTING TO DRIVER ON: {request.port}")
+        channel = grpc.insecure_channel(
+            local_port(port=request.port)
+        )
+        tasks_complete: bool = False
+        while not tasks_complete:
+            try:
+                grpc.channel_ready_future(channel).result(timeout=10)
+                driver = driver_pb2_grpc.DriverStub(channel)
+
+                task = driver.requestTask(
+                    driver_pb2.task(count=1)
+                )
+                logger.debug("TASK", task)
+                if task.taskType in [MAP, REDUCE]:
+                    """
+                        string inputFile = 1;
+                        int32 noOfReducers = 2;
+                        int32 mapID = 3;
+                        string reduceID = 4;
+                        string taskID = 5;
+                    """
+                    try:
+                        logger.debug(task.taskType)
+                        getattr(self, task.taskType).__call__(
+                            mapID = task.mapID,
+                            reduceID=task.reduceID,
+                            inputFile=task.inputFile,
+                            noOfReducers = task.noOfReducers,
+                        )
+                        logger.debug(task.taskType)
+                        driver.reportTask(
+                            driver_pb2.taskStatus(
+                                taskID=request.taskID,
+                            )
+                        )
+                    except Exception as e:
+                        logger.debug(task)
+                        logger.exception(e)
+                else:
+                    logger.info("NO MORE TASKS TO COMPLETE")
+                    tasks_complete = True
+
+            except grpc.FutureTimeoutError:
+                logger.exception(f"COULD NOT CONNECT: {channel}")
+                wait(5)
+        return worker_pb2.status(code=200)
+
+    def map(self, inputFile: str, noOfReducers: int, mapID: int, **_) -> None:
+        logger.debug("STARTING MAP PROCESS")
+        words = self.read_input_file(input_file=inputFile)
+        intermediate_files = self.split_to_intermediate(
+            no_of_reducers=noOfReducers,
+            words=words,
+        )
+        for bucket_id, intermediate_file in enumerate(intermediate_files):
+            self.write_map_results(
+                        map_id=mapID,
+                        bucket_id=bucket_id,
+                        results=intermediate_file,
+                    )
+        logger.debug("MAP PROCESS FINISHED")
+
+
+    def reduce(self, reduceID: str, **_) -> None:
+        logger.debug("STARTING REDUCE PROCESS")
+
+        intermediate_files = self.collect_intermediate_files(reduce_id=reduceID)
+        final_results = self.apply_counting(intermediate_files=intermediate_files)
+        self.write_reduce_results(reduce_id=reduceID, results=final_results)
+
+        logger.debug("REDUCE PROCESS FINISHED")
+
+    @staticmethod
+    def read_input_file(input_file: str) -> List:
+        """ Returns all substrings with alphabetic characters. """
+        logger.debug(f"READING {input_file}")
+
+        with open(input_file, "r") as file:
+            words = file.read().lower()
+            words = words.split()
+
+        return list(
+            filter(
+                lambda word: word.isalpha(),
+                words,
+            )
+        )
+
+    @staticmethod
+    def split_to_intermediate(
+            no_of_reducers: int,
+            words: List[str],
+    ) -> List[List]:
+
+        """ Splits words into intermediate buckets."""
+
+        intermediate = [[] for i in range(no_of_reducers)]
+        position = lambda x: ord(x) - 97
+
+        for word in words:
+            bucket_index = position(word[0]) % no_of_reducers
+            intermediate[bucket_index].append(word)
+        return intermediate
+
+
+    @staticmethod
+    def write_map_results(map_id: int, bucket_id: int, results: List):
+        with open(
+                Path(
+                    INTERMEDIATE,
+                    f"mr-{map_id}-{bucket_id}",
+                ).as_posix(),  "w+") as file:
+            file.write("\n".join(results))
+
+    @staticmethod
+    def collect_intermediate_files(reduce_id):
+        logger.debug(f"COLLECTING INTERMEDIATE FILES")
+        return glob.glob(f"./{INTERMEDIATE.name}/*-{reduce_id}")
+
+    @staticmethod
+    def apply_counting(intermediate_files: List):
+        logger.debug(f"APPLYING COUNTING ON {len(intermediate_files)} FILES")
+        counter = Counter([])
+        for file in intermediate_files:
+            with open(file, 'r') as content:
+                words = content.read().split()
+            counter.update(words)
+        return counter
+
+    @staticmethod
+    def write_reduce_results(reduce_id: str, results: Dict):
+        write_path = Path(OUTPUT, f"out-{reduce_id}")
+        logger.debug(f"COLLECTING INTERMEDIATE FILES IN {write_path}")
+        with open(write_path, 'w+') as file:
+            file.write(
+                "\n".join(
+                    f"{word.capitalize()} {count}" for word, count in results.items()
+                )
+            )
+
+
+
+
+def start_worker(port, timeout):
+    main_logger.info(f"STARTING WORKER ON {port}")
+    server = grpc.server(futures.ThreadPoolExecutor(max_workers=1))
+    worker_pb2_grpc.add_WorkerServicer_to_server(Worker(), server)
+
+
+    server.add_insecure_port(local_port(port))
+    server.start()
+    server.wait_for_termination(timeout=int(timeout))
+    try:
+        while True:
+            wait()
+            logger.debug(f"RUNNING ON PORT {port}")
+
+    except KeyboardInterrupt:
+        server.stop(0)

@@ -1,19 +1,12 @@
 import json
 import logging
 from logging import config
+from counter.utils.constants import LOGGER
 
 from sys import argv
-from pathlib import Path
 
 def load_logging_config():
-    with open((
-        Path(__file__)
-                .parent
-                .joinpath("configs", "logging_config")
-                .with_suffix(".json")
-            ),
-            "r",
-    ) as path:
+    with open(LOGGER.as_posix(), "r") as path:
         return json.load(path)
 
 

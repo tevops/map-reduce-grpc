@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package workerPackage;
+
+service Worker {
+    rpc askForTask(requestFrom) returns (status);
+}
+
+message empty {}
+
+message requestFrom {
+    int32 port = 1;
+}
+
+message status {
+    int32 code = 1;
+}

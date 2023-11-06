@@ -28,7 +28,7 @@ your local machine
 
 ````
 > [!NOTE]  
-> The only reason for pushing directory of ```input_files``` to git is to make the <b>testing easy</b> - under normal circumstances I would include it in ```.gitignore```
+> The ```input_files``` , as well as ```intermediate``` and ```out``` files are not pushed.
 
 ## Brief
 ```Driver``` divides the total work as tasks to ```Worker```s as they request. Both of the classes can be started independently

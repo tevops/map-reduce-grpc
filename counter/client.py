@@ -57,7 +57,6 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                                 inputFile=task.inputFile,
                                 noOfReducers = task.noOfReducers,
                             )
-                            logger.debug(task.taskType)
                             try:
                                 response = driver.reportTask(
                                     driver_pb2.taskStatus(
@@ -85,10 +84,10 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
                     elif task.taskType == NOMORETASKS:
                         logger.info("NO MORE TASKS TO COMPLETE")
-                        tasks_complete = True
                         return worker_pb2.status(code=300)
 
                     else:
+                        logger.debug(task)
                         logger.info("NO TASKS YET; WILL ASK LATER")
                         wait(5)
 

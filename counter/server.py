@@ -215,7 +215,7 @@ class Driver(driver_pb2_grpc.DriverServicer):
                 except Exception as e:
                     logger.exception(e)
 
-            else:
+            elif len(self.recevied_tasks) > 1:
                 logger.info(f"NO TASKS RECEIVED SO FAR - SENDING A TASK PROMISE")
                 return come_back_later()
 

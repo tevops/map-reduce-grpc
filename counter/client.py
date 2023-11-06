@@ -1,4 +1,6 @@
 import glob
+from argparse import ArgumentParser
+
 import grpc
 
 from pathlib import Path
@@ -24,74 +26,80 @@ class Worker(worker_pb2_grpc.WorkerServicer):
     logger.debug('--init--')
 
     def askForTask(self, request, context):
-        logger.info(f"CONNECTING TO DRIVER ON: {request.port}")
-        channel = grpc.insecure_channel(
-            local_port(port=request.port)
-        )
-        tasks_complete: bool = False
-        while not tasks_complete:
-            try:
-                grpc.channel_ready_future(channel).result(timeout=10)
-                driver = driver_pb2_grpc.DriverStub(channel)
+        for attempt in range(5):
+            logger.info(f"CONNECTING TO DRIVER ON: {request.port}")
+            channel = grpc.insecure_channel(
+                local_port(port=request.port)
+            )
+            tasks_complete: bool = False
+            while not tasks_complete:
+                try:
+                    grpc.channel_ready_future(channel).result(timeout=10)
+                    driver = driver_pb2_grpc.DriverStub(channel)
 
-                task = driver.requestTask(
-                    driver_pb2.task(count=1)
-                )
-                logger.debug(f"TASK {task}")
-                if task.taskType in [MAP, REDUCE]:
-                    """
-                        string inputFile = 1;
-                        int32 noOfReducers = 2;
-                        int32 mapID = 3;
-                        string reduceID = 4;
-                        string taskID = 5;
-                    """
-                    try:
-                        logger.debug(task.taskType)
-                        getattr(self, task.taskType).__call__(
-                            mapID = task.mapID,
-                            reduceID=task.reduceID,
-                            inputFile=task.inputFile,
-                            noOfReducers = task.noOfReducers,
-                        )
-                        logger.debug(task.taskType)
+                    task = driver.requestTask(
+                        driver_pb2.task(count=1)
+                    )
+                    logger.debug(f"TASK {task}")
+                    if task.taskType in [MAP, REDUCE]:
+                        """
+                            string inputFile = 1;
+                            int32 noOfReducers = 2;
+                            int32 mapID = 3;
+                            string reduceID = 4;
+                            string taskID = 5;
+                        """
                         try:
-                            response = driver.reportTask(
-                                driver_pb2.taskStatus(
-                                    taskID=task.taskID,
-                                )
+                            logger.debug(task.taskType)
+                            getattr(self, task.taskType).__call__(
+                                mapID = task.mapID,
+                                reduceID=task.reduceID,
+                                inputFile=task.inputFile,
+                                noOfReducers = task.noOfReducers,
                             )
-                            logger.debug(f"REPORTED {response}")
-                            if response.code == 300:
-                                logger.info("ALL TASKS FINISHED - EXITING")
-                                tasks_complete = True
+                            logger.debug(task.taskType)
+                            try:
+                                response = driver.reportTask(
+                                    driver_pb2.taskStatus(
+                                        taskID=task.taskID,
+                                    )
+                                )
+                                logger.debug(f"REPORTED {response}")
+                                if response.code == 300:
+                                    logger.info("ALL TASKS FINISHED - EXITING")
+                                    tasks_complete = True
+
+                            except Exception as e:
+                                logger.critical(e)
+
+                        except grpc.RpcError as rpc_error:
+                            logger.debug("RPC EXCEPTION OCCURED")
+                            logger.debug(rpc_error)
 
                         except Exception as e:
-                            logger.critical(e)
+                            logger.debug("GENERAL EXCEPTION OCCURED")
 
-                    except grpc.RpcError as rpc_error:
-                        logger.debug("RPC EXCEPTION OCCURED")
-                        logger.debug(rpc_error)
-
-                    except Exception as e:
-                        logger.debug("GENERAL EXCEPTION OCCURED")
-
-                        logger.debug(task)
-                        logger.exception(e)
+                            logger.debug(task)
+                            logger.exception(e)
 
 
-                elif task.taskType == NOMORETASKS:
-                    logger.info("NO MORE TASKS TO COMPLETE")
-                    tasks_complete = True
-                    return worker_pb2.status(code=300)
+                    elif task.taskType == NOMORETASKS:
+                        logger.info("NO MORE TASKS TO COMPLETE")
+                        tasks_complete = True
+                        return worker_pb2.status(code=300)
 
-                else:
-                    logger.info("NO TASKS YET; WILL ASK LATER")
+                    else:
+                        logger.info("NO TASKS YET; WILL ASK LATER")
+                        wait(5)
+
+                except grpc.FutureTimeoutError:
+                    logger.info(
+                        f"COULD NOT CONNECT TO DRIVER - "
+                        f"TRYING IN 5 SECONDS ATTEMPT:{attempt+1}/5"
+                    )
                     wait(5)
+                    break
 
-            except grpc.FutureTimeoutError:
-                logger.info(f"COULD NOT CONNECT TO DRIVER - TRYING IN 5 SECONDS")
-                wait(5)
         return worker_pb2.status(code=300)
 
     def map(self, inputFile: str, noOfReducers: int, mapID: int, **_) -> None:
@@ -210,3 +218,39 @@ def start_worker(port, timeout, engage: bool = True):
     except KeyboardInterrupt:
         server.stop(0)
     server.wait_for_termination(timeout=int(timeout))
+
+
+def parse_args():
+    parser = ArgumentParser(
+                        prog="Worker arg parser",
+                        description="Starts a worker")
+
+
+    parser.add_argument(
+        '--port', '-p', type=str,
+        help="The port on which to start a Worker"
+    )
+    parser.add_argument(
+        '--timeout', '-t', type=str,
+        help="The timeout value to terminate"    )
+
+    parser.add_argument(
+        '--engage', action='store_true', default=True,
+        help="Whether the worker should attempt asking for tasks upon starting."
+    )
+    # PLACEHOLDERS
+    parser.add_argument('--llevel:DEBUG', action="store_true")
+    parser.add_argument('--llevel:INFO', action="store_true")
+    parser.add_argument('--llevel:WARNING', action="store_true")
+    parser.add_argument('--llevel:CRITICAL', action="store_true")
+
+
+    return parser.parse_args()
+
+if __name__ == '__main__':
+    args = parse_args()
+    start_worker(
+        port=args.port,
+        timeout=args.timeout,
+        engage=args.engage,
+    )

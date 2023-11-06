@@ -1,4 +1,8 @@
 import sys
+
+from functools import partial
+from concurrent.futures import ThreadPoolExecutor
+
 from pathlib import Path
 from argparse import ArgumentParser
 
@@ -14,7 +18,7 @@ from counter.utils import (
     config, Config,
 )
 
-
+import subprocess
 def parse_args():
     parser = ArgumentParser(
                         prog="WordCounter",
@@ -56,6 +60,27 @@ def parse_args():
     return parser.parse_args()
 
 
+def run_all_workers_and_engage():
+    """ Run all workers defined in config.ini simultaneously."""
+    def run_parallel(client_calls):
+        with ThreadPoolExecutor() as executor:
+            running_tasks = [
+                executor.submit(call) for call in client_calls
+            ]
+            for running_task in running_tasks:
+                running_task.result()
+
+    calls = [
+        partial(
+            start_worker,
+            port=config.workers.get(worker)[constants.PORT],
+            timeout=config.workers.get(worker)[constants.TIMEOUT],
+            engage=True,
+        ) for worker in config.workers]
+
+    run_parallel(client_calls=calls)
+
+
 def engage_running_worker(args):
     main_logger.debug(f"ENGAGING WORKER {args.engage_worker}")
     if args.engage_worker in config.workers:
@@ -74,6 +99,9 @@ def start_server(args, config: Config):
             timeout=config.driver[constants.TIMEOUT],
             input_file=check_input_file_arg(args.input_file) if args.input_file else None,
         )
+
+    elif args.run == "all_workers":
+        run_all_workers_and_engage()
 
     elif args.run.startswith("Worker"):
 

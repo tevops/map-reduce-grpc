@@ -45,6 +45,8 @@ class Driver(driver_pb2_grpc.DriverServicer):
         self.sent_tasks: List = []
         self.recevied_tasks: List = []
 
+
+    @property
     def map_tasks_finished(self) -> bool:
         folder_content = [
             file.name for file in INTERMEDIATE.iterdir()
@@ -60,6 +62,7 @@ class Driver(driver_pb2_grpc.DriverServicer):
             logger.debug("MAP TASKS NOT FINISHED")
         return finished
 
+    @property
     def reduce_tasks_finished(self):
         folder_content = [file.name for file in OUTPUT.iterdir()]
         expected = [f"out-{rid}" for rid in range(
@@ -136,52 +139,70 @@ class Driver(driver_pb2_grpc.DriverServicer):
             noOfReducers=0
         ), task_id
 
+
+    @property
+    def sent_equal_received(self):
+        return set(self.sent_tasks) == set(self.recevied_tasks)
+    @property
     def all_tasks_finished(self):
         return all(
             [
-                self.map_tasks_finished(),
-                self.reduce_tasks_finished(),
-                set(self.sent_tasks) == set(self.recevied_tasks),
-
+                self.map_tasks_finished,
+                self.sent_equal_received,
+                self.reduce_tasks_finished,
             ]
         )
 
     def requestTask(self, request, context):
-        try:
-            logger.debug(f"PENDING mapIDs {self.pending_map_ids}")
-            task, idx = self.define_map_task(
-                input_file=self.pending_raw_files.pop(),
-                map_id=self.pending_map_ids.pop(),
-                no_of_reducers=self.noOfReducers
-            )
-            self.sent_tasks.append(idx)
-            return task
-
-        except IndexError:
-            logger.debug("ALL MAP TASKS FINISHED")
-            try:
-                logger.debug(f"PENDING reduceIDs {self.pending_reduce_ids}")
-                task, idx = self.define_reduce_task(
-                    reduce_id=self.pending_reduce_ids.pop()
-                )
-                self.sent_tasks.append(idx)
-                return task
-
-            except IndexError:
-                logger.debug("ALL REDUCE TASKS FINISHED")
-                if self.all_tasks_finished():
-                    task = empty_task()
-                    logger.info("ALL TASKS FINISHED")
-                    logger.debug("TASK", task)
+        if not self.all_tasks_finished:
+            if not self.map_tasks_finished:
+                try:
+                    logger.debug(f"PENDING mapIDs {self.pending_map_ids}")
+                    task, idx = self.define_map_task(
+                        input_file=self.pending_raw_files.pop(),
+                        map_id=self.pending_map_ids.pop(),
+                        no_of_reducers=self.noOfReducers
+                    )
+                    self.sent_tasks.append(idx)
                     return task
-                else:
-                    wait()
+
+                except Exception as e:
+                    logger.debug("PERHAPS ALL MAP TASKS FINISHED")
+                    logger.exception(e)
+
+            if not self.reduce_tasks_finished:
+                try:
+                    logger.debug(f"PENDING reduceIDs {self.pending_reduce_ids}")
+                    task, idx = self.define_reduce_task(
+                        reduce_id=self.pending_reduce_ids.pop()
+                    )
+                    self.sent_tasks.append(idx)
+                    return task
+
+                except Exception as e:
+                    logger.debug("PERHAPS ALL REDUCE TASKS FINISHED")
+                    logger.exception(e)
+
+            if self.all_tasks_finished:
+                task = empty_task()
+                logger.info("ALL TASKS FINISHED")
+                logger.debug("TASK", task)
+                return task
+            else:
+                wait()
 
     def reportTask(self, request, context):
         logger.info(f"taskID: {request.taskID} RECEIVED")
         self.recevied_tasks.append(request.taskID)
-        logger.debug("IN TOTAL RECEIVED:", len(self.recevied_tasks))
-
+        logger.debug(
+            f"IN TOTAL RECEIVED: "
+            f"{len(self.recevied_tasks)} TASKS"
+            f" AND SENT {len(self.sent_tasks)}"
+            )
+        if self.all_tasks_finished:
+            return driver_pb2.status(code=300)
+        else:
+            return driver_pb2.status(code=200)
 
 def start_driver(port: str, timeout: str):
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))

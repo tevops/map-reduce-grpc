@@ -27,7 +27,7 @@ class DriverStub(object):
         self.reportTask = channel.unary_unary(
                 '/driverPackage.Driver/reportTask',
                 request_serializer=counter_dot_grpc__files_dot_driver__pb2.taskStatus.SerializeToString,
-                response_deserializer=counter_dot_grpc__files_dot_driver__pb2.empty.FromString,
+                response_deserializer=counter_dot_grpc__files_dot_driver__pb2.status.FromString,
                 )
 
 
@@ -68,7 +68,7 @@ def add_DriverServicer_to_server(servicer, server):
             'reportTask': grpc.unary_unary_rpc_method_handler(
                     servicer.reportTask,
                     request_deserializer=counter_dot_grpc__files_dot_driver__pb2.taskStatus.FromString,
-                    response_serializer=counter_dot_grpc__files_dot_driver__pb2.empty.SerializeToString,
+                    response_serializer=counter_dot_grpc__files_dot_driver__pb2.status.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -127,6 +127,6 @@ class Driver(object):
             metadata=None):
         return grpc.experimental.unary_unary(request, target, '/driverPackage.Driver/reportTask',
             counter_dot_grpc__files_dot_driver__pb2.taskStatus.SerializeToString,
-            counter_dot_grpc__files_dot_driver__pb2.empty.FromString,
+            counter_dot_grpc__files_dot_driver__pb2.status.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)

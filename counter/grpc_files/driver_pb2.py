@@ -13,7 +13,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x63ounter/grpc_files/driver.proto\x12\rdriverPackage\"\x07\n\x05\x65mpty\"P\n\x0bprocessData\x12\x16\n\x0e\x66ilesDirectory\x18\x01 \x01(\t\x12\x14\n\x0cnoOfReducers\x18\x02 \x01(\x05\x12\x13\n\x0bnoOfMappers\x18\x03 \x01(\x05\"\x16\n\x06status\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\"\x15\n\x04task\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\"z\n\x0ctaskMetadata\x12\r\n\x05mapID\x18\x01 \x01(\x05\x12\x0e\n\x06taskID\x18\x02 \x01(\t\x12\x10\n\x08taskType\x18\x03 \x01(\t\x12\x10\n\x08reduceID\x18\x04 \x01(\x05\x12\x11\n\tinputFile\x18\x05 \x01(\t\x12\x14\n\x0cnoOfReducers\x18\x06 \x01(\x05\"\x1c\n\ntaskStatus\x12\x0e\n\x06taskID\x18\x01 \x01(\t2\xca\x01\n\x06\x44river\x12@\n\x0bstartDriver\x12\x1a.driverPackage.processData\x1a\x15.driverPackage.status\x12?\n\x0brequestTask\x12\x13.driverPackage.task\x1a\x1b.driverPackage.taskMetadata\x12=\n\nreportTask\x12\x19.driverPackage.taskStatus\x1a\x14.driverPackage.emptyb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x63ounter/grpc_files/driver.proto\x12\rdriverPackage\"\x07\n\x05\x65mpty\"P\n\x0bprocessData\x12\x16\n\x0e\x66ilesDirectory\x18\x01 \x01(\t\x12\x14\n\x0cnoOfReducers\x18\x02 \x01(\x05\x12\x13\n\x0bnoOfMappers\x18\x03 \x01(\x05\"\x16\n\x06status\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\"\x15\n\x04task\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\"z\n\x0ctaskMetadata\x12\r\n\x05mapID\x18\x01 \x01(\x05\x12\x0e\n\x06taskID\x18\x02 \x01(\t\x12\x10\n\x08taskType\x18\x03 \x01(\t\x12\x10\n\x08reduceID\x18\x04 \x01(\x05\x12\x11\n\tinputFile\x18\x05 \x01(\t\x12\x14\n\x0cnoOfReducers\x18\x06 \x01(\x05\"\x1c\n\ntaskStatus\x12\x0e\n\x06taskID\x18\x01 \x01(\t2\xcb\x01\n\x06\x44river\x12@\n\x0bstartDriver\x12\x1a.driverPackage.processData\x1a\x15.driverPackage.status\x12?\n\x0brequestTask\x12\x13.driverPackage.task\x1a\x1b.driverPackage.taskMetadata\x12>\n\nreportTask\x12\x19.driverPackage.taskStatus\x1a\x15.driverPackage.statusb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,5 +33,5 @@ if _descriptor._USE_C_DESCRIPTORS == False:
   _globals['_TASKSTATUS']._serialized_start=312
   _globals['_TASKSTATUS']._serialized_end=340
   _globals['_DRIVER']._serialized_start=343
-  _globals['_DRIVER']._serialized_end=545
+  _globals['_DRIVER']._serialized_end=546
 # @@protoc_insertion_point(module_scope)

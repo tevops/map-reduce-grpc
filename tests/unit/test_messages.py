@@ -27,3 +27,20 @@ def test_task_metadata():
     except Exception as e:
         main_logger.critical(e)
         assert False
+
+def test_task_status():
+
+    """
+        taskStatus {
+               string taskID = 1;
+            }
+    """
+
+    try:
+        request = driver_pb2.taskStatus(
+            taskID="0x11",
+        )
+        print(request)
+    except Exception as e:
+        main_logger.critical(e)
+        assert False

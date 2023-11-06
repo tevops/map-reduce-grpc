@@ -1,5 +1,6 @@
 import glob
 import json
+import sys
 
 import grpc
 
@@ -38,7 +39,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                 task = driver.requestTask(
                     driver_pb2.task(count=1)
                 )
-                logger.debug("TASK", task)
+                logger.debug(f"TASK {task}")
                 if task.taskType in [MAP, REDUCE]:
                     """
                         string inputFile = 1;
@@ -56,14 +57,27 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                             noOfReducers = task.noOfReducers,
                         )
                         logger.debug(task.taskType)
-                        driver.reportTask(
+
+                        response = driver.reportTask(
                             driver_pb2.taskStatus(
-                                taskID=request.taskID,
+                                taskID=task.taskID,
                             )
                         )
+                        if response.code == 300:
+                            logger.info("ALL TASKS FINISHED - EXITING")
+                            sys.exit(0)
+
+                    except grpc.RpcError as rpc_error:
+                        logger.debug("RPC EXCEPTION OCCURED")
+                        logger.debug(rpc_error)
+
                     except Exception as e:
+                        logger.debug("GENERAL EXCEPTION OCCURED")
+
                         logger.debug(task)
                         logger.exception(e)
+
+
                 else:
                     logger.info("NO MORE TASKS TO COMPLETE")
                     tasks_complete = True

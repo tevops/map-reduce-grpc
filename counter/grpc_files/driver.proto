@@ -5,7 +5,7 @@ package driverPackage;
 service Driver {
     rpc startDriver(processData) returns (status);
     rpc requestTask(task) returns (taskMetadata);
-    rpc reportTask(taskStatus) returns (empty);
+    rpc reportTask(taskStatus) returns (status);
 }
 
 message empty {}

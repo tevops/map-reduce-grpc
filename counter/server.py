@@ -18,18 +18,18 @@ from counter.utils import (
 from counter.utils.constants import (
     INTERMEDIATE,
     OUTPUT, MAP,
-    REDUCE,
+    REDUCE, EID,
 )
 
 
 def empty_task():
-    return driver_pb2.taskMetadatataskMetadata(
-                mapID = 0,
-                taskID = "00000000000x",
+    return driver_pb2.taskMetadata(
+                mapID = 1000,
+                taskID = EID,
                 taskType= "EMPTY-TASK",
                 reduceID = 1,
                 inputFile= "-",
-                noOfReducers= 0,
+                noOfReducers= 1000,
         )
 
 class Driver(driver_pb2_grpc.DriverServicer):
@@ -42,8 +42,8 @@ class Driver(driver_pb2_grpc.DriverServicer):
         self.pending_reduce_ids: List = []
         logger.info(f"-- init -- RUNNING ON PORT:{config.driver_port}")
 
-        self.sent_tasks: List = []
-        self.recevied_tasks: List = []
+        self.sent_tasks: List = [EID]
+        self.recevied_tasks: List = [EID]
 
 
     @property
@@ -57,9 +57,12 @@ class Driver(driver_pb2_grpc.DriverServicer):
                 range(self.noOfReducers),
             )
         ]
-        finished = sorted(folder_content) == sorted(expected)
+
+        finished = set(folder_content) == set(expected)
         if not finished:
             logger.debug("MAP TASKS NOT FINISHED")
+            logger.debug(set(expected).difference(set(folder_content)))
+
         return finished
 
     @property
@@ -69,9 +72,11 @@ class Driver(driver_pb2_grpc.DriverServicer):
             self.noOfReducers
         )
                     ]
-        finished = sorted(folder_content) == sorted(expected)
+        finished = set(folder_content) == set(expected)
         if not finished:
             logger.debug("REDUCE TASKS NOT FINISHED")
+            logger.debug(set(expected).difference(set(folder_content)))
+
         return finished
 
     def startDriver(self, request, context):
@@ -97,9 +102,9 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
         return driver_pb2.status(code=200)
 
-    @staticmethod
-    def define_map_task(input_file: str, no_of_reducers: int, map_id: int) -> Tuple:
-        task_id = uuid.uuid4()
+
+    def define_map_task(self, input_file: str, no_of_reducers: int, map_id: int) -> Tuple:
+        task_id = self.get_id()
         """
             int32 mapID = 1;
             string taskID = 2;
@@ -111,16 +116,16 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
         return driver_pb2.taskMetadata(
                 mapID = int(map_id),
-                taskID = str(task_id),
+                taskID = task_id,
                 taskType= str(MAP),
                 reduceID = 1,
                 inputFile= str(input_file),
                 noOfReducers= int(no_of_reducers),
         ), task_id
 
-    @staticmethod
-    def define_reduce_task(reduce_id: int) -> Tuple:
-        task_id = uuid.uuid4()
+
+    def define_reduce_task(self, reduce_id: int) -> Tuple:
+        task_id = self.get_id()
         """
             int32 mapID = 1;
             string taskID = 2;
@@ -132,16 +137,23 @@ class Driver(driver_pb2_grpc.DriverServicer):
 
         return driver_pb2.taskMetadata(
             mapID=0,
-            taskID=str(task_id),
+            taskID=task_id,
             taskType=str(REDUCE),
             reduceID=int(reduce_id),
             inputFile="-",
             noOfReducers=0
         ), task_id
 
+    @staticmethod
+    def get_id():
+        return str(uuid.uuid4()).split("-")[-1]
 
     @property
     def sent_equal_received(self):
+        sent_not_received = set(self.sent_tasks).difference(set(self.recevied_tasks))
+        logger.debug(f"TASKS SENT NOT RECIEVED")
+        logger.debug("\n".join(sent_not_received))
+
         return set(self.sent_tasks) == set(self.recevied_tasks)
     @property
     def all_tasks_finished(self):
@@ -182,14 +194,11 @@ class Driver(driver_pb2_grpc.DriverServicer):
                 except Exception as e:
                     logger.debug("PERHAPS ALL REDUCE TASKS FINISHED")
                     logger.exception(e)
-
-            if self.all_tasks_finished:
-                task = empty_task()
-                logger.info("ALL TASKS FINISHED")
-                logger.debug("TASK", task)
-                return task
-            else:
-                wait()
+        else:
+            task = empty_task()
+            logger.info("ALL TASKS FINISHED")
+            logger.debug("TASK", task)
+            return task
 
     def reportTask(self, request, context):
         logger.info(f"taskID: {request.taskID} RECEIVED")
@@ -200,8 +209,18 @@ class Driver(driver_pb2_grpc.DriverServicer):
             f" AND SENT {len(self.sent_tasks)}"
             )
         if self.all_tasks_finished:
+            logger.debug("--- ALL TASKS FINISHED --- ")
             return driver_pb2.status(code=300)
         else:
+            logger.debug("--- THERE ARE PENDING TASKS --- ")
+            logger.debug(
+                f"""
+                self.map_tasks_finished {self.map_tasks_finished},
+                self.sent_equal_received {self.sent_equal_received},
+                self.reduce_tasks_finished {self.reduce_tasks_finished},
+
+                """
+            )
             return driver_pb2.status(code=200)
 
 def start_driver(port: str, timeout: str):

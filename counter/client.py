@@ -57,15 +57,19 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                             noOfReducers = task.noOfReducers,
                         )
                         logger.debug(task.taskType)
-
-                        response = driver.reportTask(
-                            driver_pb2.taskStatus(
-                                taskID=task.taskID,
+                        try:
+                            response = driver.reportTask(
+                                driver_pb2.taskStatus(
+                                    taskID=task.taskID,
+                                )
                             )
-                        )
-                        if response.code == 300:
-                            logger.info("ALL TASKS FINISHED - EXITING")
-                            sys.exit(0)
+                            logger.debug(f"REPORTED {response}")
+                            if response.code == 300:
+                                logger.info("ALL TASKS FINISHED - EXITING")
+                                tasks_complete = True
+
+                        except Exception as e:
+                            logger.critical(e)
 
                     except grpc.RpcError as rpc_error:
                         logger.debug("RPC EXCEPTION OCCURED")
@@ -147,11 +151,12 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
     @staticmethod
     def write_map_results(map_id: int, bucket_id: int, results: List):
-        with open(
-                Path(
+        write_path = Path(
                     INTERMEDIATE,
                     f"mr-{map_id}-{bucket_id}",
-                ).as_posix(),  "w+") as file:
+                )
+        logger.debug(f"WRITING {write_path}")
+        with open(write_path.as_posix(),  "w+") as file:
             file.write("\n".join(results))
 
     @staticmethod
@@ -172,7 +177,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
     @staticmethod
     def write_reduce_results(reduce_id: str, results: Dict):
         write_path = Path(OUTPUT, f"out-{reduce_id}")
-        logger.debug(f"COLLECTING INTERMEDIATE FILES IN {write_path}")
+        logger.debug(f"WRITING {write_path}")
         with open(write_path, 'w+') as file:
             file.write(
                 "\n".join(
@@ -190,12 +195,8 @@ def start_worker(port, timeout):
 
 
     server.add_insecure_port(local_port(port))
-    server.start()
-    server.wait_for_termination(timeout=int(timeout))
     try:
-        while True:
-            wait()
-            logger.debug(f"RUNNING ON PORT {port}")
-
+        server.start()
     except KeyboardInterrupt:
         server.stop(0)
+    server.wait_for_termination(timeout=int(timeout))

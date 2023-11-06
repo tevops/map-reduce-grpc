@@ -1,4 +1,5 @@
 from counter.grpc_files import driver_pb2
+from counter.server import empty_task
 from counter.utils import main_logger
 
 
@@ -40,6 +41,22 @@ def test_task_status():
         request = driver_pb2.taskStatus(
             taskID="0x11",
         )
+        print(request)
+    except Exception as e:
+        main_logger.critical(e)
+        assert False
+
+
+def test_empty_task():
+
+    """
+        taskStatus {
+               string taskID = 1;
+            }
+    """
+
+    try:
+        request = empty_task()
         print(request)
     except Exception as e:
         main_logger.critical(e)

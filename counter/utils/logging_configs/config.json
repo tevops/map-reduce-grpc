@@ -4,17 +4,17 @@
   "disable_existing_loggers": true,
   "formatters": {
     "manager": {
-      "format": "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+      "format": "MANAGER %(asctime)s\t%(levelname)s\t%(message)s",
       "datefmt": "%m-%d %H:%M:%S"
 
     },
     "worker": {
-      "format": "WORKER\t%(asctime)s\t-\t%(levelname)s:\t%(message)s",
+      "format": "WORKER\t%(asctime)s\t%(name)s\t%(levelname)s\t%(funcName)20s()\t%(message)s",
       "datefmt": "%m-%d %H:%M:%S"
 
     },
     "driver": {
-      "format": "DRIVER\t%(asctime)s\t-\t%(levelname)s:\t%(message)s",
+      "format": "DRIVER\t%(asctime)s\t%(name)s\t%(levelname)s\t%(funcName)20s()\t%(message)s",
       "datefmt": "%m-%d %H:%M:%S"
     }
   },

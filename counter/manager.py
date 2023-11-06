@@ -19,7 +19,7 @@ from counter.utils.constants import OUTPUT
 def submit_task_to_driver(filesDirectory: str):
     """
     Submits a task to Driver.
-        :param filesDirectory: Directory from where to read the files
+        :param filesDirectory: Directory from where to read the raw files
     """
     init_folders()
     channel = grpc.insecure_channel(
@@ -54,9 +54,7 @@ def submit_task_to_driver(filesDirectory: str):
 
 
 def engage_worker(port: str):
-    """
-    Pushes a running Worker to ask for task.
-    """
+    """ Pushes a running Worker to ask for task. """
 
 
     channel = grpc.insecure_channel(

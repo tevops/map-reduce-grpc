@@ -66,6 +66,7 @@ def check_config(config: ConfigParser) -> ConfigParser:
 
 
 def parse_configs(ini_file: str):
+    """ Simply reads the *.ini file to ConfigParser class. """
     config = ConfigParser()
     config.optionxform = str
     config.read(ini_file)
@@ -73,7 +74,10 @@ def parse_configs(ini_file: str):
 
 
 class Config:
-
+    """
+    Class to handle the config more elegantly.
+    Although not necessarily the best choice.
+    """
     def __init__(self, ini_path: str):
         self.path = ini_path
         self._config = dict(parse_configs(ini_file=self.path))
@@ -89,6 +93,7 @@ class Config:
         self.update_refresh_rate()
 
     def update_refresh_rate(self):
+        """ Updates the default refresh rate of wait() process. """
         constants.REFRESH_RATE = int(
             self._config[constants.GENERAL][constants.refresh_rate]
         )

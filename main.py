@@ -92,8 +92,21 @@ def engage_running_worker(args):
         main_logger.critical(f"NO WORKER {args.engage} DEFINED IN {config.path}")
 
 def start_server(args, config: Config):
+    """
+    Starts either the
+        - Driver
+        - A single Worker
+        - All Workers which are defined in config.ini
+        - Submits a task to Driver
+
+    :param args: Argparse args
+    :param config: Config object based on config.ini
+
+    """
     main_logger.debug("STARTING SERVER")
+
     if args.run == "Driver":
+
         start_driver(
             port=config.driver[constants.PORT],
             timeout=config.driver[constants.TIMEOUT],
@@ -101,6 +114,7 @@ def start_server(args, config: Config):
         )
 
     elif args.run == "all_workers":
+
         run_all_workers_and_engage()
 
     elif args.run.startswith("Worker"):
@@ -120,13 +134,12 @@ def start_server(args, config: Config):
 
 
 def check_input_file_arg(input_file: str) -> str:
+    """ Checks whether the input file exists and is a folder. """
+
     main_logger.debug("CHECKING INPUT FILE")
     input_file = Path(input_file)
-
     if input_file.exists():
-
         if input_file.is_dir():
-
             return input_file.as_posix()
         else:
             raise ValueError(
@@ -141,6 +154,11 @@ def check_input_file_arg(input_file: str) -> str:
 
 
 def count_words(args):
+    """
+    Submits the task to idly running Driver class.
+
+    :param args: Argparse args.
+    """
     main_logger.debug(
         "COUNTING WORDS"
     )

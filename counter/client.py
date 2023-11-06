@@ -1,6 +1,4 @@
 import glob
-from argparse import ArgumentParser
-
 import grpc
 
 from pathlib import Path
@@ -8,13 +6,15 @@ from typing import List, Dict
 
 from concurrent import futures
 from collections import Counter
+from argparse import ArgumentParser
 
 from counter.grpc_files import worker_pb2, worker_pb2_grpc
 from counter.grpc_files import driver_pb2, driver_pb2_grpc
 from counter.manager import engage_worker
 
 from counter.utils.constants import (
-    OUTPUT, INTERMEDIATE, MAP, REDUCE, NOMORETASKS,
+    MAP, REDUCE, NOMORETASKS,
+    OUTPUT, INTERMEDIATE,
 )
 from counter.utils import (
     worker_logger as logger,
@@ -23,9 +23,19 @@ from counter.utils import (
 )
 
 class Worker(worker_pb2_grpc.WorkerServicer):
+    """
+    A client class that does map-reduce 
+    operations if Driver provides. 
+    """
     logger.debug('--init--')
 
     def askForTask(self, request, context):
+        """
+        Invoked to make the Worker start looking for tasks.
+            :param request:
+            :param context:
+            :return:
+        """
         for attempt in range(5):
             logger.info(f"CONNECTING TO DRIVER ON: {request.port}")
             channel = grpc.insecure_channel(
@@ -72,11 +82,11 @@ class Worker(worker_pb2_grpc.WorkerServicer):
                                 logger.critical(e)
 
                         except grpc.RpcError as rpc_error:
-                            logger.debug("RPC EXCEPTION OCCURED")
+                            logger.debug("RPC EXCEPTION OCCURRED")
                             logger.debug(rpc_error)
 
                         except Exception as e:
-                            logger.debug("GENERAL EXCEPTION OCCURED")
+                            logger.debug("GENERAL EXCEPTION OCCURRED")
 
                             logger.debug(task)
                             logger.exception(e)
@@ -102,6 +112,15 @@ class Worker(worker_pb2_grpc.WorkerServicer):
         return worker_pb2.status(code=300)
 
     def map(self, inputFile: str, noOfReducers: int, mapID: int, **_) -> None:
+        """
+        Performs map operation and writes the final results into intermediary files.
+
+        :param inputFile: Path to read raw text from.
+        :param noOfReducers: Number of final buckets to put in.
+        :param mapID: Map task ID - decided by the Driver.
+        :param _: To avoid TypeError: during dynamic calls.
+
+        """
         logger.debug("STARTING MAP PROCESS")
         words = self.read_input_file(input_file=inputFile)
         intermediate_files = self.split_to_intermediate(
@@ -118,6 +137,14 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
 
     def reduce(self, reduceID: str, **_) -> None:
+        """
+        Performs reduce operation over intermediary files
+        and stores result into 'out' folder.
+
+        :param reduceID: Provided by the Driver - used to select
+                         which files to reduce over
+        :param _: To avoid TypeError: during dynamic calls.
+        """
         logger.debug("STARTING REDUCE PROCESS")
 
         intermediate_files = self.collect_intermediate_files(reduce_id=reduceID)
@@ -161,6 +188,12 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
     @staticmethod
     def write_map_results(map_id: int, bucket_id: int, results: List):
+        """
+        :param map_id: Provided by Driver
+        :param bucket_id: Calculated in Worker.split_to_intermediate() method.
+        :param results: List of word strings.
+        :return:
+        """
         write_path = Path(
                     INTERMEDIATE,
                     f"mr-{map_id}-{bucket_id}",
@@ -171,11 +204,13 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
     @staticmethod
     def collect_intermediate_files(reduce_id):
+        """ Collects files which have pattern *-reduce_id in name. """
         logger.debug(f"COLLECTING INTERMEDIATE FILES")
         return glob.glob(f"./{INTERMEDIATE.name}/*-{reduce_id}")
 
     @staticmethod
     def apply_counting(intermediate_files: List):
+        """ Counts words from list of intermediate files. """
         logger.debug(f"APPLYING COUNTING ON {len(intermediate_files)} FILES")
         counter = Counter([])
         for file in intermediate_files:
@@ -186,6 +221,7 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
     @staticmethod
     def write_reduce_results(reduce_id: str, results: Dict):
+        """ Writes final reduced counts into 'out' folder. """
         write_path = Path(OUTPUT, f"out-{reduce_id}")
         logger.debug(f"WRITING {write_path}")
         with open(write_path, 'w+') as file:
@@ -199,18 +235,28 @@ class Worker(worker_pb2_grpc.WorkerServicer):
 
 
 def start_worker(port, timeout, engage: bool = True):
+    """
+    Starts Worker class.
+
+    :param port: the port on which the Worker will be running.
+    :param timeout: Shut down if idle.
+    :param engage: Whether the Worker should start pinging
+                   the Driver for tasks upon startup.
+
+    """
     main_logger.info(f"STARTING WORKER ON {port}")
+
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=1))
     worker_pb2_grpc.add_WorkerServicer_to_server(Worker(), server)
-
-
     server.add_insecure_port(local_port(port))
+
     try:
         server.start()
         main_logger.info(f"WORKER RUNNING ON {port}")
 
         if engage:
             success = engage_worker(port=port)
+
             if success:
                 server.stop(0)
 

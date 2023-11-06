@@ -24,6 +24,11 @@ from counter.utils.constants import (
 
 
 def no_more_tasks():
+    """
+    To indicate that the tasks are over.
+
+    :return: taskMetadata
+    """
     return driver_pb2.taskMetadata(
                 mapID = 1000,
                 taskID = EID,
@@ -34,6 +39,11 @@ def no_more_tasks():
         )
 
 def come_back_later():
+    """
+    To indicate that nothing to process yet - but may come.
+
+    :return: taskMetadata
+    """
     return driver_pb2.taskMetadata(
                 mapID = 2000,
                 taskID = EID,
@@ -45,7 +55,11 @@ def come_back_later():
 
 
 class Driver(driver_pb2_grpc.DriverServicer):
+    """
+        A server class - dispatches tasks to workers
+        upon request (via requestTask() invocation.
 
+    """
     def __init__(self):
         self.noOfMappers: int = 0
         self.noOfReducers: int = 0
@@ -92,6 +106,16 @@ class Driver(driver_pb2_grpc.DriverServicer):
         return finished
 
     def startDriver(self, request, context):
+        """
+        Folder with raw input files on which the
+        map and reduce tasks will be performed are
+        provided via this method. From here the Driver
+        stores metadata on raw files, number of reduce
+        operations (M) and map operations (N) to dispatch
+        to running Workers opon request.
+
+        """
+
         self.noOfMappers = request.noOfMappers
         self.noOfReducers = request.noOfReducers
 
@@ -179,6 +203,14 @@ class Driver(driver_pb2_grpc.DriverServicer):
         )
 
     def requestTask(self, request, context):
+        """
+            Dispatches tasks - one-by-one to running
+            Workers upon request. The order of dispatching
+            is the following.
+                - map tasks
+                - reduce tasks
+
+        """
         if not self.all_tasks_finished:
             logger.debug("PENDING TASKS")
 
@@ -226,6 +258,11 @@ class Driver(driver_pb2_grpc.DriverServicer):
             return task
 
     def reportTask(self, request, context):
+        """
+        Once a Worker completes the task - it reports the Driver.
+        The task id - generated in Driver - is stored to keep track
+        of tasks. (#TODO task id might be a bit unnecessary)
+        """
         logger.info(f"taskID: {request.taskID} RECEIVED")
         self.recevied_tasks.append(request.taskID)
         logger.debug(
@@ -249,6 +286,15 @@ class Driver(driver_pb2_grpc.DriverServicer):
             return driver_pb2.status(code=200)
 
 def start_driver(port: str, timeout: str, input_file: str = None):
+    """
+     Starts the Driver class.
+
+    :param port: The port on which the Driver will be running.
+    :param timeout: to shut down after running idly,
+    :param input_file: Path to input file
+                       (i.e. folder with raw text files)
+
+    """
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
     driver_pb2_grpc.add_DriverServicer_to_server(Driver(), server)
     server.add_insecure_port(local_port(port))

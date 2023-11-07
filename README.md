@@ -19,7 +19,7 @@ your local machine
   │  └─ server.py       # implements Driver methods
   ├─ main.py            # starts Workers, Driver and submits tasks to Driver  
   ├─ intermediate       # created by main.py
-  ├─ output             # created by main.py
+  ├─ out                # created by main.py
   ├─ config.ini         # used by main.py
   └─ tests
      ├─ unit

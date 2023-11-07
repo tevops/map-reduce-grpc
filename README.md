@@ -1,9 +1,7 @@
 
 
-# CAUSAL FOUNDRY COUNTER
-Performs a distributed map-reduce program to solve the word count problem on
-your local machine
-
+# DISTRIBUTED MAP REDUCE
+Experiment of implementing a distributed map-reduce with [gRPC](https://grpc.io/)
 
 ## Repository structure
 ````
@@ -18,8 +16,8 @@ your local machine
   │  ├─ manager.py      # calls .startDriver() methods (i.e. submits folder for counting)
   │  └─ server.py       # implements Driver methods
   ├─ main.py            # starts Workers, Driver and submits tasks to Driver  
-  ├─ intermediate       # created by main.py
-  ├─ out                # created by main.py
+  ├─ ./intermediate     # created by main.py
+  ├─ ./out              # created by main.py
   ├─ config.ini         # used by main.py
   └─ tests
      ├─ unit
@@ -28,13 +26,13 @@ your local machine
 
 ````
 > [!NOTE]  
-> The ```input_files``` , as well as ```intermediate``` and ```out``` files are not pushed.
+> To run - create a folder with ```*txt``` files in it (referred as ```/path/to/input/file/``` below) - and the final results will appear in ```out``` directory (*created).
 
 ## Brief
 ```Driver``` divides the total work as tasks to ```Worker```s as they request. Both of the classes can be started independently
-regardless of order. ```Driver``` is assigned which input folder to apply counting on via ```manager.py```. Meanwhile, workers
-once started ask for tasks from ```Driver``` until the latter runs out of them. If all tasks are complete, empty messages are
-exchanged and everyone shuts down via ```wait_for_termination(timeouot: int)```.
+regardless of order. ```Driver``` is assigned which input folder to apply counting on via ```manager.py```. Workers
+(once started) ask for tasks from ```Driver``` until the latter runs out of them. If all tasks are complete, empty messages are
+exchanged and everyone shuts down.
 
 ## Usage
 > [!NOTE]  
@@ -70,12 +68,12 @@ wordcount task to ```Driver``` :
 ```
 
 Then it will start dispatching the tasks.
-For ease of use these two options can be combined and running 
+For ease of use these two options can be combined by running 
 
 ```bash
     python main.py --run Driver --input_file /path/to/input/file/
 ```
-in which case the ```Driver``` will start and immediately move to dispatching the map-reduce operation for the files - of course if and only if a, if a ```Worker``` asks for it.. 
+in which case the ```Driver``` will start and immediately move to dispatching the map-reduce operation for the files (if a ```Worker``` asks for it).
 
 ###### WORKER
 
@@ -98,12 +96,12 @@ Starting a client is simply by:
 ```
 
 In which case the ```Worker1``` will be started and the ```Worker.askForTask()``` method invoked - which will attempt to apply ```Driver.requestTask()``` - the task dispatching method. The latter will hand either a ```map``` or ```reduce``` task piece, whichever is not completed, until runs out of tasks. In this case the ```Worker``` is notified with ```status(300)```. Then everyone shuts down.
-As per ```config.ini``` N map and M reduce operations will be performed.
+As per ```config.ini``` given number of map and  reduce operations will be performed.
 
 ```ini
 [Manager] # while values are editable, keys are sacred
-noOfReducers = 2 # ~ M
-noOfMappers = 2 # ~ N
+noOfReducers = 20
+noOfMappers = 100
 
 ```
 Pushing a **running** worker to ask for a concrete task:

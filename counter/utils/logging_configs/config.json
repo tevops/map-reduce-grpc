@@ -4,7 +4,7 @@
   "disable_existing_loggers": true,
   "formatters": {
     "manager": {
-      "format": "MANAGER\t%(asctime)s\t%(name)s\t%(levelname)s\t%(funcName)20s()\t%(message)s",
+      "format": "MANAGER\t%(asctime)s\t%(levelname)s\t%(message)s",
       "datefmt": "%m-%d %H:%M:%S"
 
     },

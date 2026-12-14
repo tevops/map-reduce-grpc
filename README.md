@@ -1,6 +1,6 @@
 
 
-# DISTRIBUTED MAP REDUCE
+# DISTRIBUTED MAP REDUCE [PLAYGROUND]
 A distributed map-reduce implementation over [gRPC](https://grpc.io/) in Python.
 
 ## Repository structure

@@ -1,7 +1,7 @@
 
 
 # DISTRIBUTED MAP REDUCE
-Experiment of implementing a distributed map-reduce with [gRPC](https://grpc.io/)
+A distributed map-reduce implementation over [gRPC](https://grpc.io/) in Python.
 
 ## Repository structure
 ````
@@ -26,7 +26,7 @@ Experiment of implementing a distributed map-reduce with [gRPC](https://grpc.io/
 
 ````
 > [!NOTE]  
-> To run - create a folder with ```*txt``` files in it (referred as ```/path/to/input/file/``` below) - and the final results will appear in ```out``` directory (*created).
+> To run - create a folder with ```*.txt``` files in it (referred as ```/path/to/input/file/``` below) - and the final results will appear in ```out``` directory (*created).
 
 ## Brief
 ```Driver``` divides the total work as tasks to ```Worker```s as they request. Both of the classes can be started independently
@@ -34,9 +34,14 @@ regardless of order. ```Driver``` is assigned which input folder to apply counti
 (once started) ask for tasks from ```Driver``` until the latter runs out of them. If all tasks are complete, empty messages are
 exchanged and everyone shuts down.
 
+### Design
+
+The ```Driver``` manages a task state machine where each task moves through three states: **PENDING** → **ASSIGNED** → **COMPLETED**. All shared state is protected by a lock for thread safety under concurrent worker requests.
+
+A phase barrier enforces ordering: all map tasks must complete before any reduce task is dispatched. The number of map tasks is determined by the actual number of input files (not the config value). If a worker crashes or stalls, assigned tasks that exceed a timeout are automatically re-queued and handed to the next available worker.
+
 ## Usage
-> [!NOTE]  
-> It was developed using python3.8 hence make sure have the following setup if you are on a Linux machine.
+
 ```bash
     python -m venv venv
     source venv/bin/activate
@@ -45,7 +50,7 @@ exchanged and everyone shuts down.
 ```
 
 ```config.ini``` file has timeout and port values for  ```Driver``` and ```Worker``` classes set. To add a worker 
-copy one of the current workers and edit. In case of port-collision you will be warned. Optionos under ```Manager``` key define the reduce and map task parameters.
+copy one of the current workers and edit. In case of port-collision you will be warned. Options under ```Manager``` key define the reduce task parameters.
 
 #### In detail:
 ###### Driver
@@ -96,26 +101,23 @@ Starting a client is simply by:
 ```
 
 In which case the ```Worker1``` will be started and the ```Worker.askForTask()``` method invoked - which will attempt to apply ```Driver.requestTask()``` - the task dispatching method. The latter will hand either a ```map``` or ```reduce``` task piece, whichever is not completed, until runs out of tasks. In this case the ```Worker``` is notified with ```status(300)```. Then everyone shuts down.
-As per ```config.ini``` given number of map and  reduce operations will be performed.
+
+The number of reduce buckets is configured in ```config.ini```:
 
 ```ini
-[Manager] # while values are editable, keys are sacred
+[Manager]
 noOfReducers = 20
-noOfMappers = 100
-
 ```
+The number of map tasks is determined automatically from the input files.
+
 Pushing a **running** worker to ask for a concrete task:
 ```bash
     python main.py --engage_worker Worker#num
 ```
 This is in case previously the ```Worker``` was started **without** ```--engage``` flag. With ```--engage``` flag the ```Worker``` starts to ask for tasks from ```Driver``` right upon startup. **If** there is no ```Driver``` running a ```Worker``` re-attempts every 5 seconds. Once a ```Driver``` is up and has a task to hand-over - a ```Worker``` will get a task.
 
-<br>
+## Tests
 
-> [!NOTE]  
-> Logging level.
-Controlling logging level is done via ```--llevel:[LEVEL]``` type argument. e.g. to set the worker_logger's level at ```DEBUG``` run like this.
 ```bash
-    python main.py --run Worker1 --engage --llevel:DEBUG
+    pytest tests
 ```
-

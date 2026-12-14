@@ -76,6 +76,6 @@ def engage_worker(port: str):
         if result.code not in (200, 300):
             main_logger.critical(f"COULD NOT ENGAGE WORKER ON PORT {port}")
             main_logger.critical(result)
-            raise
+            return False
 
         return True
